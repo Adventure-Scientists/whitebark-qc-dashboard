@@ -32,16 +32,20 @@ What it does:
   elevation under 1,200 m or over 3,700 m; Presence records with no tree or needle
   photo; "not confident" IDs; cones/conelets marked with no count, or alongside
   "I don't see any"; blister rust or beetle signs alongside "no evidence"; snow
-  with no depth; Absence records with tree details; and possible duplicates (same
-  volunteer, same day, Presence points within 15 m). Thresholds are in `config.js`.
+  with no depth; Absence records with tree details; possible duplicates (same
+  volunteer, same day, Presence points within 15 m); and a volunteer ID still
+  without a name two hours after submission (the ID isn't on any Salesforce
+  Contact, see below). Thresholds are in `config.js`.
 - **Record popup** (click a point or a row): fills most of the screen over a dimmed
   background. Left: photos (tree and needles first; thumbnails switch, click the big
   one for full size) and a small satellite map. Right, top to bottom: automatic
   checks, review, then the answers grouped as the form asks them (Observation,
   Volunteer & trip, The tree, Tree health, Cones & regeneration, Notes, Location,
   iNaturalist & cleaned values, Older form questions). Labels are short; hover one
-  for the form's full question. Unanswered questions are hidden when viewing (each
-  section says how many), and Absence records skip the tree sections.
+  for the form's full question. Unanswered questions are hidden when viewing; click
+  a section's "3 not answered · Show" to list them (Hide puts them away), or a
+  section name in "No answers in: …". The choice stays while moving between
+  records. Absence records skip the tree sections.
   ‹ › arrows (or the ← → keys) go to the previous / next record in the current
   filter and table order; Esc closes.
 - **Review**: Approve / Not approved buttons save to the survey's existing
@@ -136,10 +140,16 @@ setting.
 
 ## Things to know
 
-- Survey123 calculations don't re-run when records are edited here. `national_forest`,
-  `ranger_district`, `seed_zone` etc. are filled by the forest-join script
-  (`scripts/07-nat-forest-join-manager.R`); after moving a point, re-run it or fix
-  those fields by hand. `horizontal_accuracy` and `elevation` are read-only here.
+- **Filled automatically every hour** by the field-data-sync job
+  (`~/Documents/AdventureScientists/field-data-sync`, `fill.py`), on blank fields
+  only: `volunteer_name` (Salesforce Contact by volunteer ID), `national_forest`,
+  `ranger_district` (Forest Service boundaries) and `wilderness_area` (National
+  Wilderness Preservation System, added to the layer 2026-12-17). It never
+  overwrites a value, so after moving a point into another forest, clear the forest
+  and district here and the next run fills them for the new spot. `seed_zone`,
+  `conservation_area` and `management_unit` came from the old WPEF join and are
+  not filled. Survey123 calculations don't re-run when records are edited here;
+  `horizontal_accuracy` and `elevation` are read-only.
 - Changing `volunteer_id` changes which volunteer the record counts for in the
   Salesforce sync (`field-data-sync`) and Endurance.
 - Region uses the national forest when it's filled in; otherwise the location

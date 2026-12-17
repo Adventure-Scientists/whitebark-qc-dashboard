@@ -55,7 +55,8 @@ require([
     ] },
     { key: "notes", title: "Notes", fields: [["additional_notes", "Notes", "wide"], ["adventure_report", "Adventure report", "wide"]] },
     { key: "place", title: "Location", fields: [
-      ["national_forest", "National forest"], ["ranger_district", "Ranger district"], ["elevation", "Elevation (m)"],
+      ["national_forest", "National forest"], ["ranger_district", "Ranger district"], ["wilderness_area", "Wilderness"],
+      ["elevation", "Elevation (m)"],
       ["horizontal_accuracy", "GPS accuracy (m)"], ["latitude", "Latitude"], ["longitude", "Longitude"],
       ["seed_zone", "Seed zone"], ["conservation_area", "Conservation area"], ["management_unit", "Management unit"],
     ] },
@@ -78,6 +79,7 @@ require([
     order: [], // oids in the current view order (filters + table sort): prev / next follow it
     edits: {}, // oid -> {field: value}
     moves: {}, // oid -> {x, y}
+    showBlank: new Set(), // popup sections showing their unanswered questions (kept while moving between records)
     moving: false,
     sort: { key: "date", desc: true },
     qcOn: false,
@@ -387,6 +389,10 @@ require([
     else if (!inProjectArea(r)) add("warn", "i_outside");
     if (!type) add("error", "i_type_missing");
     if (!a.volunteer_id && "volunteer_id" in a) add("warn", "i_volunteer_missing");
+    // The hourly field-data-sync job fills names from Salesforce by volunteer ID. Still blank
+    // a couple of hours after submission means the ID isn't on any Salesforce Contact.
+    else if (a.volunteer_id && "volunteer_name" in a && blank(a.volunteer_name) && a.CreationDate && now - a.CreationDate > 2 * 3600e3)
+      add("warn", "i_volunteer_unknown", { id: a.volunteer_id });
 
     const acc = numOrNull(a.horizontal_accuracy);
     if (acc != null && acc > C.checks.maxAccuracyM) add("warn", "i_accuracy", { m: Math.round(acc), max: C.checks.maxAccuracyM });
@@ -897,6 +903,11 @@ require([
   const fieldLabelFallback = (f) =>
     (I.has("field_" + f.name) ? t("field_" + f.name) : null) || fromForm(FL.fields[f.name]) || (f.alias || f.name).trim();
 
+  // "3 not answered": click to show or hide the questions with no answer in that section.
+  const blankToggle = (key, n) => {
+    const on = S.showBlank.has(key);
+    return `<button type="button" class="count blank-toggle" data-blank="${key}" aria-pressed="${on}" title="${on ? "Hide" : "Show"} the questions with no answer">${n} not answered <span>${on ? "Hide" : "Show"}</span></button>`;
+  };
   function renderInfo(r) {
     const a = r.attr, c = counts(r);
     const editing = S.editMode && S.canEdit;
@@ -913,7 +924,7 @@ require([
       const st = current(r, C.qcField);
       const stKey = st && st !== C.qcUnreviewed ? st : "";
       const extras = QCX.filter((n) => S.fieldsBy.has(n));
-      const last = a.EditDate ? `Last edited ${niceDate(a.EditDate)} by ${a.Editor || t("public_form")}` : "";
+      const last = a.EditDate ? `Last edited ${niceDate(a.EditDate)} by ${editorOf(a)}` : "";
       h += `<section class="m-card m-review"><h3>Review <span class="count">${esc(last)}</span></h3>
         ${S.canEdit ? `<div class="rv-buttons">
           <button type="button" class="rv approve ${stKey === "Approved" ? "on" : ""}" data-review="Approved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Approve</button>
@@ -941,15 +952,16 @@ require([
       const answered = fs.filter(([n]) => !blank(current(r, n)));
       // Absence records skip the tree questions unless something was filled in.
       if (sec.tree && !isTree && !answered.length && !editing) continue;
-      if (!answered.length && !editing && sec.key !== "place") { emptySecs.push(sec.title); continue; }
-      const shown = editing ? fs : answered;
-      const hiddenN = fs.length - shown.length;
+      const showAll = editing || S.showBlank.has(sec.key);
+      if (!answered.length && !showAll && sec.key !== "place") { emptySecs.push(sec); continue; }
+      const shown = showAll ? fs : answered;
+      const blankN = fs.length - answered.length;
       const body = shown.length
         ? `<div class="fgrid">${shown.map(([n, label, wide]) => fieldBlock(r, S.fieldsBy.get(n), label, wide)).join("")}</div>`
         : `<p class="muted">No answers in this section.</p>`;
       const extra = sec.key === "place" ? locationLines(r) : "";
       h += `<details class="m-card m-sec" ${sec.collapsed && !editing ? "" : "open"} data-sec="${sec.key}">
-        <summary><h3>${esc(sec.title)}</h3>${hiddenN ? `<span class="count">${hiddenN} not answered</span>` : ""}</summary>${body}${extra}</details>`;
+        <summary><h3>${esc(sec.title)}</h3>${blankN && !editing ? blankToggle(sec.key, blankN) : ""}</summary>${body}${extra}</details>`;
     }
     // 5. Everything else on the layer (questions from earlier versions of the form).
     const rest = S.meta.fields.filter((f) => !used.has(f.name) && !SYSTEM.has(f.name) && f.type !== "esriFieldTypeOID" && f.type !== "esriFieldTypeGlobalID" && !C.hiddenFields.includes(f.name));
@@ -957,7 +969,8 @@ require([
     if (restShown.length)
       h += `<details class="m-card m-sec" data-sec="older"><summary><h3>Older form questions</h3><span class="count">${restShown.length} with answers</span></summary>
         <div class="fgrid">${restShown.map((f) => fieldBlock(r, f, fieldLabelFallback(f))).join("")}</div></details>`;
-    if (emptySecs.length) h += `<p class="m-empty-secs">No answers in: ${emptySecs.map(esc).join(", ")}${S.canEdit ? " (use Edit record to fill them in)" : ""}</p>`;
+    if (emptySecs.length)
+      h += `<p class="m-empty-secs">No answers in: ${emptySecs.map((s) => `<button type="button" class="linkish" data-blank="${s.key}" title="Show this section's questions">${esc(s.title)}</button>`).join(", ")}${S.canEdit ? " (use Edit record to fill them in)" : ""}</p>`;
 
     // Keep sections the user opened or closed the same way when re-rendering.
     const openState = {};
@@ -976,7 +989,14 @@ require([
     return `<dl class="meta-list">
       <div><dt>Point</dt><dd>${hasLocation(r) ? `${r.geom.y.toFixed(6)}, ${r.geom.x.toFixed(6)}` : "No location"}${mv ? `<br><b class="moved">Moving to ${mv.y.toFixed(6)}, ${mv.x.toFixed(6)} (unsaved)</b>` : ""}</dd></div>
       <div><dt>Submitted</dt><dd>${by(a.CreationDate, a.Creator)}</dd></div>
-      <div><dt>Last edited</dt><dd>${by(a.EditDate, a.Editor)}</dd></div></dl>`;
+      <div><dt>Last edited</dt><dd>${by(a.EditDate, editorOf(a))}</dd></div></dl>`;
+  }
+  // ArcGIS leaves Editor blank both for public form submissions and for the hourly
+  // field-data-sync job (it signs in as an app, not a person). A form submission is
+  // edited when it's created; a blank-editor edit well after that is the job.
+  function editorOf(a) {
+    if (a.Editor) return a.Editor;
+    return a.EditDate && a.CreationDate && a.EditDate - a.CreationDate > 10 * 60e3 ? t("sync_job") : t("public_form");
   }
 
   function renderMoveBar(r) {
@@ -1072,6 +1092,18 @@ require([
       S.pendingNav = null;
       if (go) go();
     }
+  });
+  $("#m-info").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-blank]");
+    if (!b) return;
+    e.preventDefault(); // the toggle sits in the section header; don't open or close the section
+    const key = b.dataset.blank;
+    if (S.showBlank.has(key)) S.showBlank.delete(key);
+    else S.showBlank.add(key);
+    S.modalKeep = S.modal;
+    renderInfo(S.byOid.get(S.modal));
+    const d = document.querySelector(`#m-info details[data-sec="${key}"]`);
+    if (d && S.showBlank.has(key)) { d.open = true; if (!b.isConnected) d.scrollIntoView({ block: "nearest" }); }
   });
   $("#m-info").addEventListener("change", (e) => {
     const el = e.target;

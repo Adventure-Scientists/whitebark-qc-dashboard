@@ -384,3 +384,9 @@ input, select, textarea { color: var(--text); }
   .theme-switch button { padding: 5px 8px; }
   .top-right { gap: 10px; }
 }
+
+/* "3 not answered": a toggle in the section header. */
+button.blank-toggle { background: none; border: 0; padding: 2px 6px; margin-left: -6px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 12px; color: var(--text-2); display: inline-flex; gap: 6px; align-items: baseline; }
+button.blank-toggle span { font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+button.blank-toggle:hover { background: var(--hover); }
+.m-empty-secs button.linkish { font-size: 12px; color: var(--text); text-decoration-color: var(--accent); }

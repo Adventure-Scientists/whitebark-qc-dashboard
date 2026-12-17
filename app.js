@@ -18,7 +18,8 @@ require([
   "esri/Graphic",
   "esri/widgets/BasemapToggle",
   "esri/layers/FeatureLayer",
-], (esriConfig, OAuthInfo, esriId, Portal, esriRequest, EsriMap, MapView, GraphicsLayer, Graphic, BasemapToggle, FeatureLayer) => {
+  "esri/layers/GeoJSONLayer",
+], (esriConfig, OAuthInfo, esriId, Portal, esriRequest, EsriMap, MapView, GraphicsLayer, Graphic, BasemapToggle, FeatureLayer, GeoJSONLayer) => {
   const C = window.QC_CONFIG;
   const I = window.QC_I18N, t = I.t;
   const FL = window.QC_FORM_LABELS || { fields: {}, choices: {} };
@@ -734,31 +735,45 @@ require([
         `<path d="M4 4 16 16M16 4 4 16" stroke="${color}" stroke-width="3.6" stroke-linecap="round"/></svg>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="${color}" stroke="${ring}" stroke-width="${w * 1.2}"/></svg>`;
   }
+  // Map points: plain circles coloured by record type. Presence is sage green; Absence
+  // is a faint white so it stays in the background; old trip reports are small gray.
+  // An orange or amber ring marks records with errors or warnings; the open record is
+  // larger with an orange ring.
+  const POINT = {
+    tree: { rgb: [108, 160, 60], a: 0.8, size: 9 },
+    x: { rgb: [250, 251, 249], a: 0.4, size: 7 },
+    dot: { rgb: [147, 147, 147], a: 0.5, size: 6 },
+  };
+  const RING = { error: [225, 74, 0], warn: [232, 180, 0] };
   const symCache = new Map();
   function symbolFor(kind, status, sel) {
     const k = `${kind}|${status}|${sel ? 1 : 0}|${isDark() ? "d" : "l"}`;
     if (!symCache.has(k)) {
-      const svg = iconSvg(kind, STATUS_COL[status], sel);
-      const size = { tree: [18, 21], x: [13, 13], dot: [11, 11] }[kind].map((n) => (sel ? Math.round(n * 1.6) : n));
-      symCache.set(k, { type: "picture-marker", url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg), width: size[0] + "px", height: size[1] + "px", yoffset: kind === "tree" ? size[1] / 2 - 2 + "px" : 0 });
+      const p = POINT[kind], ring = RING[status];
+      const base = isDark() ? [10, 16, 6] : [33, 53, 21];
+      const outline = sel ? { color: [225, 74, 0, 1], width: 2.5 }
+        : ring ? { color: [...ring, 1], width: 1.6 }
+        : { color: [...base, kind === "tree" ? 0.55 : 0.3], width: 0.6 };
+      symCache.set(k, { type: "simple-marker", style: "circle", color: [...p.rgb, sel ? 1 : p.a], size: sel ? p.size + 6 : p.size, outline });
     }
     return symCache.get(k);
   }
+  const dotSvg = (kind, ring) => {
+    const p = POINT[kind];
+    const stroke = ring ? `rgb(${RING[ring]})` : isDark() ? "rgba(10,16,6,.6)" : "rgba(33,53,21,.45)";
+    return `<img alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${ring ? 5 : p.size / 2 + 0.5}" fill="rgba(${p.rgb},${p.a})" stroke="${stroke}" stroke-width="${ring ? 2 : 1}"/></svg>`)}"/>`;
+  };
   const typeIcon = (kind) => `<img class="ti" alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(iconSvg(shape(kind), kind === "Presence" ? "#6ca03c" : "#fafbf9", false))}"/>`;
 
   function renderLegend() {
-    const sym = (kind, status) => `<img alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(iconSvg(kind, STATUS_COL[status], false))}"/>`;
     $("#map-legend").innerHTML = `
       <div class="lg-group"><div class="lg-h">Record type</div>
-        <div class="lg-row">${sym("tree", "ok")}<span>Presence</span></div>
-        <div class="lg-row">${sym("x", "ok")}<span>Absence</span></div>
-        <div class="lg-row">${sym("dot", "ok")}<span>Other (old trip reports)</span></div></div>
-      <div class="lg-group"><div class="lg-h">Status</div>
-        <div class="lg-row"><i style="background:${STATUS_COL.error}"></i><span>Has errors</span></div>
-        <div class="lg-row"><i style="background:${STATUS_COL.warn}"></i><span>Has warnings</span></div>
-        <div class="lg-row"><i style="background:${STATUS_COL.ok}"></i><span>No issues, not checked</span></div>
-        <div class="lg-row"><i style="background:${STATUS_COL.approved}"></i><span>Approved</span></div>
-        <div class="lg-row"><i style="background:${STATUS_COL.notapproved}"></i><span>Flagged</span></div></div>
+        <div class="lg-row">${dotSvg("tree")}<span>Presence</span></div>
+        <div class="lg-row">${dotSvg("x")}<span>Absence</span></div>
+        <div class="lg-row">${dotSvg("dot")}<span>Other (old trip reports)</span></div></div>
+      <div class="lg-group"><div class="lg-h">Ring</div>
+        <div class="lg-row">${dotSvg("tree", "error")}<span>Has errors</span></div>
+        <div class="lg-row">${dotSvg("tree", "warn")}<span>Has warnings</span></div></div>
       <div class="lg-group lg-bounds ${S.boundsOn ? "" : "off"}">
         <div class="lg-h lg-h-switch">Boundaries
           <button type="button" class="switch" role="switch" aria-checked="${S.boundsOn}" data-bounds-switch title="${S.boundsOn ? "Hide boundaries so clicks only open records" : "Show boundaries; click one to count its records"}"><span>${S.boundsOn ? "On" : "Off"}</span></button></div>
@@ -792,13 +807,13 @@ require([
     const dark = isDark();
     if (kind === "forest")
       return {
-        renderer: { type: "simple", symbol: { type: "simple-fill", color: [108, 160, 60, dark ? 0.12 : 0.1], outline: { color: [108, 160, 60, 1], width: 1.6 } } },
+        renderer: { type: "simple", symbol: { type: "simple-fill", color: [108, 160, 60, dark ? 0.1 : 0.08], outline: { color: [108, 160, 60, 0.85], width: 0.9 } } },
         labelingInfo: [{ labelExpressionInfo: { expression: "$feature.forestname" }, minScale: 3000000, labelPlacement: "always-horizontal",
           symbol: { type: "text", color: dark ? "#cfe3bb" : "#213515", haloColor: dark ? "#0a1006" : "#ffffff", haloSize: 1.5, font: { size: 11, weight: "bold" } } }],
       };
     const ink = dark ? [250, 251, 249] : [32, 33, 31];
     return {
-      renderer: { type: "simple", symbol: { type: "simple-fill", style: "backward-diagonal", color: [...ink, 0.45], outline: { color: [...ink, 0.9], width: 1.2, style: "dash" } } },
+      renderer: { type: "simple", symbol: { type: "simple-fill", style: "backward-diagonal", color: [...ink, 0.18], outline: { color: [...ink, 0.55], width: 0.8, style: "dash" } } },
       labelingInfo: [{ labelExpressionInfo: { expression: "$feature.NAME" }, minScale: 600000, labelPlacement: "always-horizontal",
         symbol: { type: "text", color: dark ? "#fafbf9" : "#20211f", haloColor: dark ? "#0a1006" : "#ffffff", haloSize: 1.5, font: { size: 10, style: "italic" } } }],
     };
@@ -807,9 +822,10 @@ require([
     for (const kind of ["forest", "wilderness"]) {
       const b = C.boundaries && C.boundaries[kind];
       if (!b) continue;
-      S.bounds[kind] = new FeatureLayer({
+      const Layer = b.geojson ? GeoJSONLayer : FeatureLayer;
+      S.bounds[kind] = new Layer({
         // The Forest Service layer only draws when zoomed far out by default; show it at every zoom.
-        url: b.url, outFields: [b.nameField], definitionExpression: "1=0", popupEnabled: false, minScale: 0, maxScale: 0,
+        url: b.url, outFields: [b.nameField, ...(b.extraFields || [])], definitionExpression: "1=0", popupEnabled: false, minScale: 0, maxScale: 0,
         visible: S.boundsOn && S.showBounds[kind], title: kind, ...boundaryStyle(kind),
       });
     }
@@ -833,7 +849,7 @@ require([
         // forests; otherwise every R1 / R6 forest plus any other forest with records.
         const forest = fv("#f-forest"), region = fv("#f-region");
         if (forest && forest !== "__none") where = `${b.nameField} = ${sqlList([forest])}`;
-        else if (b.regions[region]) where = `${b.regionField} = '${b.regions[region]}' AND forestname LIKE '%National Forest%'`;
+        else if (b.regions[region]) where = `${b.regionField} = '${b.regions[region]}'`;
         else if (region === "other" || forest === "__none") where = hasRecs || "1=0";
         else where = hasRecs ? `(${b.always}) OR ${hasRecs}` : b.always;
       }
@@ -857,7 +873,7 @@ require([
     const items = hits
       .map((h) => ({ kind: Object.keys(S.bounds).find((k) => S.bounds[k] === h.graphic.layer), g: h.graphic }))
       .filter((x) => x.kind)
-      .map((x) => ({ kind: x.kind, name: String(x.g.attributes[C.boundaries[x.kind].nameField] || "").trim() }))
+      .map((x) => ({ kind: x.kind, name: String(x.g.attributes[C.boundaries[x.kind].nameField] || "").trim(), pct: x.g.attributes.pct_of_forest }))
       .filter((x) => x.name && !seen.has(x.kind + x.name) && seen.add(x.kind + x.name))
       .sort((a, b) => (a.kind === "wilderness" ? -1 : 1) - (b.kind === "wilderness" ? -1 : 1));
     if (!items.length) return;
@@ -867,7 +883,7 @@ require([
       const c = boundaryCounts(list, x.kind, x.name), all = boundaryCounts(S.records, x.kind, x.name);
       const line = (o) => `<b>${fmtInt(o.pres)}</b> presence · <b>${fmtInt(o.abs)}</b> absence`;
       return `<div class="bp-item">
-        <div class="bp-kind">${esc(KIND_NAME[x.kind])}</div>${i ? `<div class="bp-name">${esc(x.name)}</div>` : ""}
+        <div class="bp-kind">${esc(KIND_NAME[x.kind])}${x.pct != null ? ` · above 5,000 ft (${x.pct}% of the forest)` : ""}</div>${i ? `<div class="bp-name">${esc(x.name)}</div>` : ""}
         <div class="bp-counts">${line(c)}${filteredNow ? ` <span class="muted">in the current filter</span>` : ""}</div>
         ${filteredNow ? `<div class="bp-all muted">All records: ${line(all)}</div>` : ""}
         ${all.pres + all.abs ? `<button type="button" class="linkish" data-bfilter="${x.kind}" data-name="${esc(x.name)}">Show only these records</button>` : ""}</div>`;

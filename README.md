@@ -31,21 +31,33 @@ What it does:
   green surfaces, sage green marks, ranger orange buttons, black or white text, no
   blues). The choice is saved in that browser; a first visit follows the computer's
   own light/dark setting. Dark mode also switches the map to a dark basemap.
-- **Map**: every filtered record. Presence = tree icon, Absence = X, old trip
-  reports = dot. Colour = status (orange errors, amber warnings, white no issues,
-  sage green approved, black flagged, gray in dark mode); a legend sits
-  bottom-left. **Boundaries**: national forests (sage outline, Forest Service EDW
-  layer) and wilderness areas (hatched, national wilderness layer). Forests: every
-  national forest in Regions 1 and 6 (Montana / north Idaho, Oregon / Washington),
-  with or without records, plus any other forest holding records; picking a forest
-  in the filter shows just that one, and picking a region shows that region's.
-  Wildernesses: those holding records in the current filter. **Click a boundary**
-  for its name and presence / absence counts (in the current filter, and in all
-  records when a filter is on), with "Show only these records". Overlapping
-  boundaries (a wilderness inside a forest) are listed together. Counts come from the
-  records' `national_forest` / `wilderness_area`. The legend's **On / Off** switch
-  hides the boundaries so clicks only open records (remembered in that browser);
-  its checkboxes hide forests or wildernesses alone. Hover for record
+- **Map**: every filtered record as a small circle: Presence sage green, Absence
+  faint white (kept in the background), old trip reports small gray. An orange ring
+  marks errors, an amber ring warnings (not on approved / flagged records); the open
+  record is larger with an orange ring. A legend sits bottom-left.
+  **Boundaries**: national forests (thin sage outline) **trimmed to above 5,000 ft**,
+  the elevation band this project surveys, and wilderness areas (light hatching,
+  national wilderness layer). Forests: every national forest in Regions 1 and 6
+  (Montana / north Idaho, Oregon / Washington) plus Klamath, records or not; picking
+  a forest in the filter shows just that one, and picking a region shows that
+  region's. Wildernesses: those holding records in the current filter. **Click a
+  boundary** for its name, how much of the forest is above 5,000 ft, and its
+  presence / absence counts (in the current filter, and in all records when a
+  filter is on), with "Show only these records". Overlapping boundaries (a
+  wilderness inside a forest) are listed together. Counts come from the records'
+  `national_forest` / `wilderness_area`, so they include records below 5,000 ft.
+  The legend's **On / Off** switch hides the boundaries so clicks only open records
+  (remembered in that browser); its checkboxes hide forests or wildernesses alone.
+- **Trimmed forests** live in `data/forests-5000ft.geojson` (3.9 MB), built by
+  `tools/build_forest_5000ft.R` (R with sf and terra) from the Forest Service EDW
+  forest boundaries and USGS 3DEP elevation at 120 m: keep ground at or above
+  1,524 m, smooth the edge (close by 120 m), drop pieces under 2 km² (about 500
+  acres), fill holes under 1 km², simplify to 60 m. Rerun with
+  `Rscript qc-dashboard/tools/build_forest_5000ft.R <cache folder>` (about 10
+  minutes the first time; the elevation is cached). Checked 2026-12-17: 651 of the
+  661 presence records inside a forest fall inside the trimmed areas; the other 10
+  sit within a few metres of 5,000 ft or on high ground smaller than 2 km².
+  Hover for record
   #, date and volunteer; click to open. Basemap toggles between topo and imagery.
 - **Table**: sortable list of the filtered records, plus the two CSV downloads.
 - Automatic checks on each record: missing, future or after-submission dates; dates

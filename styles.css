@@ -406,8 +406,8 @@ button.blank-toggle:hover { background: var(--hover); }
 /* Boundary rows in the map legend. */
 .lg-row input { margin: 0; accent-color: var(--sage); }
 label.lg-row { cursor: pointer; }
-.lg-row i.lg-forest { background: rgba(108, 160, 60, 0.2); border: 2px solid #6ca03c; }
-.lg-row i.lg-wild { border: 1.5px dashed var(--text); background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--text-2) 3px 4px); }
+.lg-row i.lg-forest { background: rgba(108, 160, 60, 0.15); border: 1px solid #6ca03c; }
+.lg-row i.lg-wild { border: 1px dashed var(--text); background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--text-2) 3px 4px); }
 .lg-note { font-size: 11px; color: var(--text-2); margin-top: 2px; }
 .wpef-line { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 13px; flex-wrap: wrap; }
 

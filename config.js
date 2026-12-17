@@ -96,15 +96,16 @@ window.QC_CONFIG = {
   // Fields shown read-only (calculated by Survey123 from the location).
   readOnlyFields: ["horizontal_accuracy", "elevation", "wpef_data_check"],
 
-  // Boundaries drawn on the map. Forests: every national forest in the Forest Service
-  // regions below (01 = Northern Region, Montana / north Idaho; 06 = Pacific Northwest,
-  // Oregon / Washington), records or not, plus any other forest holding records.
+  // Boundaries drawn on the map. Forests: the parts above 5,000 ft of every national
+  // forest in Forest Service Regions 1 (Montana / north Idaho) and 6 (Oregon /
+  // Washington), plus Klamath, which has records. Built by tools/build_forest_5000ft.R
+  // into data/forests-5000ft.geojson; rerun it if records turn up in another forest.
   // Wildernesses: those holding records in the current filter. The names match
   // national_forest and wilderness_area (filled hourly by field-data-sync from these
   // same sources). Clicking one shows its presence / absence counts.
   boundaries: {
-    forest: { url: "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0", nameField: "forestname",
-      always: "region IN ('01','06') AND forestname LIKE '%National Forest%'", regionField: "region", regions: { r1: "01", r6: "06" } },
+    forest: { url: "data/forests-5000ft.geojson", geojson: true, nameField: "forestname", extraFields: ["pct_of_forest"],
+      always: "region IN ('01','06')", regionField: "region", regions: { r1: "01", r6: "06" } },
     wilderness: { url: "https://services1.arcgis.com/ERdCHt0sNM6dENSD/arcgis/rest/services/Wilderness_Areas_in_the_United_States/FeatureServer/0", nameField: "NAME" },
   },
 };

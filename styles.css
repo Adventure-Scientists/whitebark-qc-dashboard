@@ -419,7 +419,10 @@ label.lg-row { cursor: pointer; }
 .switch[aria-checked="true"]::before { left: calc(100% - 17px); background: var(--charcoal); }
 .lg-bounds.off .lg-row { opacity: 0.45; }
 .bpop .bp-item + .bp-item { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
-.bpop .bp-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); }
+.bpop { color: var(--calcite-color-text-1, var(--text)); }
+.bpop .bp-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--calcite-color-text-3, var(--text-2)); }
+.bpop .muted { color: var(--calcite-color-text-3, var(--text-2)); }
+.bpop button.linkish { color: var(--calcite-color-text-1, var(--text)); }
 .bpop .bp-name { font-weight: 600; font-size: 14px; margin-top: 2px; }
 .bpop .bp-counts { margin-top: 4px; font-size: 14px; }
 .bpop .bp-all { font-size: 12px; margin-top: 2px; }

@@ -737,31 +737,29 @@ require([
   }
   // Map points: plain circles coloured by record type. Presence is sage green; Absence
   // is a faint white so it stays in the background; old trip reports are small gray.
-  // An orange or amber ring marks records with errors or warnings; the open record is
-  // larger with an orange ring.
+  // Errors and warnings aren't drawn (rings weren't colour-blind friendly); use the
+  // Automatic checks filter. The open record is larger with an orange ring.
   const POINT = {
     tree: { rgb: [108, 160, 60], a: 0.8, size: 9 },
     x: { rgb: [250, 251, 249], a: 0.4, size: 7 },
     dot: { rgb: [147, 147, 147], a: 0.5, size: 6 },
   };
-  const RING = { error: [225, 74, 0], warn: [232, 180, 0] };
   const symCache = new Map();
   function symbolFor(kind, status, sel) {
-    const k = `${kind}|${status}|${sel ? 1 : 0}|${isDark() ? "d" : "l"}`;
+    const k = `${kind}|${sel ? 1 : 0}|${isDark() ? "d" : "l"}`;
     if (!symCache.has(k)) {
-      const p = POINT[kind], ring = RING[status];
+      const p = POINT[kind];
       const base = isDark() ? [10, 16, 6] : [33, 53, 21];
       const outline = sel ? { color: [225, 74, 0, 1], width: 2.5 }
-        : ring ? { color: [...ring, 1], width: 1.6 }
         : { color: [...base, kind === "tree" ? 0.55 : 0.3], width: 0.6 };
       symCache.set(k, { type: "simple-marker", style: "circle", color: [...p.rgb, sel ? 1 : p.a], size: sel ? p.size + 6 : p.size, outline });
     }
     return symCache.get(k);
   }
-  const dotSvg = (kind, ring) => {
+  const dotSvg = (kind) => {
     const p = POINT[kind];
-    const stroke = ring ? `rgb(${RING[ring]})` : isDark() ? "rgba(10,16,6,.6)" : "rgba(33,53,21,.45)";
-    return `<img alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${ring ? 5 : p.size / 2 + 0.5}" fill="rgba(${p.rgb},${p.a})" stroke="${stroke}" stroke-width="${ring ? 2 : 1}"/></svg>`)}"/>`;
+    const stroke = isDark() ? "rgba(10,16,6,.6)" : "rgba(33,53,21,.45)";
+    return `<img alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${p.size / 2 + 0.5}" fill="rgba(${p.rgb},${p.a})" stroke="${stroke}" stroke-width="1"/></svg>`)}"/>`;
   };
   const typeIcon = (kind) => `<img class="ti" alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(iconSvg(shape(kind), kind === "Presence" ? "#6ca03c" : "#fafbf9", false))}"/>`;
 
@@ -771,9 +769,7 @@ require([
         <div class="lg-row">${dotSvg("tree")}<span>Presence</span></div>
         <div class="lg-row">${dotSvg("x")}<span>Absence</span></div>
         <div class="lg-row">${dotSvg("dot")}<span>Other (old trip reports)</span></div></div>
-      <div class="lg-group"><div class="lg-h">Ring</div>
-        <div class="lg-row">${dotSvg("tree", "error")}<span>Has errors</span></div>
-        <div class="lg-row">${dotSvg("tree", "warn")}<span>Has warnings</span></div></div>
+
       <div class="lg-group lg-bounds ${S.boundsOn ? "" : "off"}">
         <div class="lg-h lg-h-switch">Boundaries
           <button type="button" class="switch" role="switch" aria-checked="${S.boundsOn}" data-bounds-switch title="${S.boundsOn ? "Hide boundaries so clicks only open records" : "Show boundaries; click one to count its records"}"><span>${S.boundsOn ? "On" : "Off"}</span></button></div>
@@ -915,6 +911,7 @@ require([
       popup: { dockEnabled: false, collapseEnabled: false, dockOptions: { buttonEnabled: false }, visibleElements: { actionBar: false, collapseButton: false } } });
     S.toggle = new BasemapToggle({ view: S.view, nextBasemap: "hybrid" });
     S.view.ui.add(S.toggle, "bottom-right");
+    S.view.when(syncCalciteMode);
     // Records win over boundaries; with boundaries switched off, only records respond.
     S.view.on("click", async (e) => {
       const bounds = S.boundsOn ? Object.values(S.bounds).filter((l) => l.visible) : [];
@@ -1455,12 +1452,24 @@ require([
   function renderThemeSwitch() {
     document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === (isDark() ? "dark" : "light"))));
   }
+  // The map popup is a Calcite component; its light / dark colours follow these body
+  // classes, not the ArcGIS theme stylesheet.
+  // The map's UI layer (where the popup lives) sets its own mode when the map starts,
+  // so switch it too.
+  function syncCalciteMode() {
+    for (const el of [document.body, ...document.querySelectorAll(".esri-ui")]) {
+      el.classList.toggle("calcite-mode-dark", isDark());
+      el.classList.toggle("calcite-mode-light", !isDark());
+    }
+  }
+  syncCalciteMode();
   function setTheme(theme) {
     if ((theme === "dark") === isDark()) return;
     document.documentElement.setAttribute("data-theme", theme);
     try { localStorage.setItem("wbp-qc-theme", theme); } catch (e) { /* private mode: lasts this visit */ }
     const link = document.getElementById("esri-theme");
     if (link) link.href = `https://js.arcgis.com/4.34/esri/themes/${theme}/main.css`;
+    syncCalciteMode();
     STATUS_COL = STATUS_COL_FOR();
     renderThemeSwitch();
     if (S.view) {
@@ -1472,6 +1481,7 @@ require([
       S.toggle = new BasemapToggle({ view: S.view, nextBasemap: "hybrid" });
       S.view.ui.add(S.toggle, "bottom-right");
       renderLegend();
+      syncCalciteMode();
     }
     render();
     if (S.modal != null) renderModal();

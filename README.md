@@ -32,9 +32,10 @@ What it does:
   blues). The choice is saved in that browser; a first visit follows the computer's
   own light/dark setting. Dark mode also switches the map to a dark basemap.
 - **Map**: every filtered record as a small circle: Presence sage green, Absence
-  faint white (kept in the background), old trip reports small gray. An orange ring
-  marks errors, an amber ring warnings (not on approved / flagged records); the open
-  record is larger with an orange ring. A legend sits bottom-left.
+  faint white (kept in the background), old trip reports small gray. Errors and
+  warnings aren't drawn on the map (use the Automatic checks filter); the open
+  record is larger with an orange ring. A legend sits bottom-left. The boundary
+  popup follows the light / dark switch.
   **Boundaries**: national forests (thin sage outline) **trimmed to above 5,000 ft**,
   the elevation band this project surveys, and wilderness areas (light hatching,
   national wilderness layer). Forests: every national forest in Regions 1 and 6

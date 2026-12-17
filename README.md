@@ -1,0 +1,156 @@
+# Tracking Whitebark Pine data quality dashboard
+
+A static web app for reviewing and correcting Tracking Whitebark Pine Survey123
+records, built for Lila (project manager) from the M-PROVE QC dashboard in
+`mangroves/qc-dashboard`. People sign in with their Adventure Scientists ArcGIS
+account. Every read and edit runs as that person, so ArcGIS Online sharing decides
+who sees and edits what.
+
+What it does:
+
+- Three views across the top: **Map**, **Table** and **Charts** (link straight to
+  one with `#map`, `#table` or `#charts`). Each fills the page.
+- **Filters** button (top left) opens a side panel: search (record #, volunteer
+  name or ID, trail, notes, ranger district), season (default 2026–27), region
+  (R1 ID/MT, R6 OR/WA), national forest (including "no forest assigned"), record
+  type, date range, review status and automatic-check status. Filters apply as they
+  change; **Done** or the arrow collapses the panel. Active filters show as chips
+  next to the button, each with a × to remove it.
+- **Light / Dark** switch in the top bar. Both use the brand's land palette (pine
+  green surfaces, sage green marks, ranger orange buttons, black or white text, no
+  blues). The choice is saved in that browser; a first visit follows the computer's
+  own light/dark setting. Dark mode also switches the map to a dark basemap.
+- **Map**: every filtered record. Presence = tree icon, Absence = X, old trip
+  reports = dot. Colour = status (orange errors, amber warnings, white no issues,
+  sage green approved, black not approved, gray in dark mode); a legend sits
+  bottom-left. Hover for record
+  #, date and volunteer; click to open. Basemap toggles between topo and imagery.
+- **Table**: sortable list of the filtered records, plus the two CSV downloads.
+- Automatic checks on each record: missing, future or after-submission dates; dates
+  before the project start; no location or outside the project area; missing record
+  type or volunteer ID (the Salesforce sync needs it); GPS accuracy over 20 m;
+  elevation under 1,200 m or over 3,700 m; Presence records with no tree or needle
+  photo; "not confident" IDs; cones/conelets marked with no count, or alongside
+  "I don't see any"; blister rust or beetle signs alongside "no evidence"; snow
+  with no depth; Absence records with tree details; and possible duplicates (same
+  volunteer, same day, Presence points within 15 m). Thresholds are in `config.js`.
+- **Record popup** (click a point or a row): fills most of the screen over a dimmed
+  background. Left: photos (tree and needles first; thumbnails switch, click the big
+  one for full size) and a small satellite map. Right, top to bottom: automatic
+  checks, review, then the answers grouped as the form asks them (Observation,
+  Volunteer & trip, The tree, Tree health, Cones & regeneration, Notes, Location,
+  iNaturalist & cleaned values, Older form questions). Labels are short; hover one
+  for the form's full question. Unanswered questions are hidden when viewing (each
+  section says how many), and Absence records skip the tree sections.
+  ‹ › arrows (or the ← → keys) go to the previous / next record in the current
+  filter and table order; Esc closes.
+- **Review**: Approve / Not approved buttons save to the survey's existing
+  `wpef_data_check` question straight away (reset goes back to Not Checked; blank
+  counts as not checked). The older review fields still on the layer
+  (`id_verified_by`, `data_flag_reason` shown as "Review notes", `data_check_status`)
+  sit in the same card. Who changed a record last comes from ArcGIS's Editor / EditDate.
+- **Edit record** switches the answers to form inputs (every field, including the
+  multi-select questions). Changed fields are marked; Save / Discard appear at the
+  bottom. Leaving a record with unsaved changes asks: save and continue, discard, or
+  keep editing.
+- **Move point** (under the small map): click it, then click the map. The new spot
+  shows with a dashed line from the old one; Save writes the point and the form's
+  `latitude` / `longitude` text fields.
+- Downloads: the issue list, or every filtered record with season, region and check
+  counts (CSV).
+- An **editing switch** in the top bar, same as M-PROVE: only usernames in
+  `editAdmins` see the button; it sets the QC view's capabilities to
+  `Query,Update,Editing` or `Query`, so ArcGIS itself refuses edits when it's off.
+- **Charts**, drawn from the filtered records: tiles (records, presence, absence, volunteers, review progress, share of
+  trees with blister rust signs), records per week, records and review progress by
+  national forest, tree health (blister rust, beetle, % dead, cones) for Presence
+  records, and records per volunteer. Each chart has a table view.
+
+It never deletes records. Edits go through `applyEdits` as updates only.
+
+Data source: the Tracking Whitebark Pine Survey123 feature service
+(`service_9868d8b0e55d441880d2d48034b522d7`, layer 0). The form is in Survey123
+Connect at `~/ArcGIS/My Survey Designs/9ca8c0b478ed45cfa5416682c409044b`.
+
+Seasons follow Ricky's 2026-12-02 rule: records dated on or after 2026-12-02
+(Pacific) are 2026–27, everything earlier is 2025–26. Times are shown and edited
+in Pacific time for every region.
+
+## Setup
+
+Done 2026-12-16 (checked with a signed-in test on localhost the same day):
+
+- **Sign-in:** OAuth 2.0 credentials item "Whitebark Pine QC Dashboard Sign-In",
+  client ID in `appId` (public, safe to commit; no secret is used). Redirect URLs:
+  `http://localhost:8766` and `https://adventure-scientists.github.io/whitebark-qc-dashboard/`.
+  Any new address the app is served from must be added there.
+- **QC view:** "Tracking Whitebark Pine QC view" (item `949386c0c97845699661789cac467036`,
+  owned by rjones_advsci), a view of the Survey123 layer with all fields. Capabilities
+  `Query,Update,Editing`: no add, no delete. Geometry updates allowed (Move point needs
+  it). Editor tracking on (Editor / EditDate show who changed a record last).
+  `serviceUrl` in `config.js` points at it.
+- **Group:** "Whitebark Pine QC" (`f847d02168454062825328c589aa5612`), private,
+  invitation only. Owner rjones_advsci; member lila_advsci. Only the view is shared
+  with it. To give someone else access, add them to the group. Only an item's owner can
+  share it to a group.
+
+The source service stays private (public capabilities `Create, Editing` for the
+Survey123 form; only the owner and org admins can read it). Don't open it up.
+
+Edits made through the view write to the same data the Survey123 form, Endurance's
+records sync and the R scripts read. The public view
+(`Public_Whitebark_Pine_Data_View`) and Endurance's map pick changes up on their next read.
+
+## Hosting
+
+Hosted on GitHub Pages: **https://adventure-scientists.github.io/whitebark-qc-dashboard/**
+
+The source lives in this folder of the `tracking-whitebark-pine` project. The public
+repo [Adventure-Scientists/whitebark-qc-dashboard](https://github.com/Adventure-Scientists/whitebark-qc-dashboard)
+holds only this folder's files, and Pages serves its `main` branch. To publish
+changes, bump the `?v=` numbers in `index.html`, commit here, then from the
+`tracking-whitebark-pine` folder run:
+
+```bash
+git subtree push --prefix qc-dashboard https://github.com/Adventure-Scientists/whitebark-qc-dashboard.git main
+```
+
+The repo is public because the org is on GitHub's free plan, which only serves Pages
+from public repos. Nothing in these files is secret: the data still needs a sign-in
+from an account in the Whitebark Pine QC group.
+
+## Run locally
+
+```bash
+cd qc-dashboard && python3 -m http.server 8766 --bind 127.0.0.1
+```
+
+Then open http://localhost:8766 (it must be a registered redirect URL; use
+`localhost`, not `127.0.0.1`).
+
+For a read-only look without sign-in, copy the folder somewhere, point `serviceUrl`
+at `.../Public_Whitebark_Pine_Data_View/FeatureServer` and add
+`anonymousPreview: true` to `config.js`. The public view has no volunteer names or
+IDs, so volunteer columns and the duplicate check come up empty. Don't commit that
+setting.
+
+## Things to know
+
+- Survey123 calculations don't re-run when records are edited here. `national_forest`,
+  `ranger_district`, `seed_zone` etc. are filled by the forest-join script
+  (`scripts/07-nat-forest-join-manager.R`); after moving a point, re-run it or fix
+  those fields by hand. `horizontal_accuracy` and `elevation` are read-only here.
+- Changing `volunteer_id` changes which volunteer the record counts for in the
+  Salesforce sync (`field-data-sync`) and Endurance.
+- Region uses the national forest when it's filled in; otherwise the location
+  (east of the WA–ID line north of 46°N, or east of Hells Canyon). Records near the
+  Snake River without a forest may land in the wrong region.
+- If the survey is republished with renamed questions, the edit form follows the
+  new fields automatically, but the checks in `app.js` (`issuesFor`) and the charts
+  refer to field names like `cone_conelet_presence` and may need updating.
+- After changing question wording in Survey123 Connect, regenerate the labels:
+  `python3 tools/build_form_labels.py "$HOME/ArcGIS/My Survey Designs/9ca8c0b478ed45cfa5416682c409044b/Tracking Whitebark Pine.xml"`.
+- Long-term, field data stats are meant to live in Endurance/Houston. This dashboard
+  edits Survey123 directly, so it stays useful as the place records get corrected.
+- When publishing changes, bump the `?v=` number on the script and style links in
+  `index.html` so browsers pick up the new files instead of cached ones.

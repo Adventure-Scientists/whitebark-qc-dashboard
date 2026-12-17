@@ -34,10 +34,18 @@ What it does:
 - **Map**: every filtered record. Presence = tree icon, Absence = X, old trip
   reports = dot. Colour = status (orange errors, amber warnings, white no issues,
   sage green approved, black flagged, gray in dark mode); a legend sits
-  bottom-left. **Boundaries**: national forests (sage outline, from the Forest
-  Service EDW layer) and wilderness areas (hatched, from the national wilderness
-  layer) that hold records in the current filter, so picking a forest shows just
-  that forest and its records. The legend's checkboxes hide either. Hover for record
+  bottom-left. **Boundaries**: national forests (sage outline, Forest Service EDW
+  layer) and wilderness areas (hatched, national wilderness layer). Forests: every
+  national forest in Regions 1 and 6 (Montana / north Idaho, Oregon / Washington),
+  with or without records, plus any other forest holding records; picking a forest
+  in the filter shows just that one, and picking a region shows that region's.
+  Wildernesses: those holding records in the current filter. **Click a boundary**
+  for its name and presence / absence counts (in the current filter, and in all
+  records when a filter is on), with "Show only these records". Overlapping
+  boundaries (a wilderness inside a forest) are listed together. Counts come from the
+  records' `national_forest` / `wilderness_area`. The legend's **On / Off** switch
+  hides the boundaries so clicks only open records (remembered in that browser);
+  its checkboxes hide forests or wildernesses alone. Hover for record
   #, date and volunteer; click to open. Basemap toggles between topo and imagery.
 - **Table**: sortable list of the filtered records, plus the two CSV downloads.
 - Automatic checks on each record: missing, future or after-submission dates; dates

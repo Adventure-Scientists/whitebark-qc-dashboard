@@ -76,6 +76,7 @@ require([
   const S = {
     bounds: {},
     showBounds: { forest: true, wilderness: true },
+    boundsOn: localStorage.getItem("wbp-qc-bounds") !== "off",
     user: null,
     svc: null,
     meta: null,
@@ -758,16 +759,29 @@ require([
         <div class="lg-row"><i style="background:${STATUS_COL.ok}"></i><span>No issues, not checked</span></div>
         <div class="lg-row"><i style="background:${STATUS_COL.approved}"></i><span>Approved</span></div>
         <div class="lg-row"><i style="background:${STATUS_COL.notapproved}"></i><span>Flagged</span></div></div>
-      <div class="lg-group"><div class="lg-h">Boundaries</div>
-        <label class="lg-row"><input type="checkbox" data-boundary="forest" ${S.showBounds.forest ? "checked" : ""}/><i class="lg-forest"></i><span>National forests</span></label>
-        <label class="lg-row"><input type="checkbox" data-boundary="wilderness" ${S.showBounds.wilderness ? "checked" : ""}/><i class="lg-wild"></i><span>Wilderness areas</span></label>
-        <div class="lg-note">Only those with records in the filter</div></div>`;
+      <div class="lg-group lg-bounds ${S.boundsOn ? "" : "off"}">
+        <div class="lg-h lg-h-switch">Boundaries
+          <button type="button" class="switch" role="switch" aria-checked="${S.boundsOn}" data-bounds-switch title="${S.boundsOn ? "Hide boundaries so clicks only open records" : "Show boundaries; click one to count its records"}"><span>${S.boundsOn ? "On" : "Off"}</span></button></div>
+        <label class="lg-row"><input type="checkbox" data-boundary="forest" ${S.showBounds.forest ? "checked" : ""} ${S.boundsOn ? "" : "disabled"}/><i class="lg-forest"></i><span>National forests</span></label>
+        <label class="lg-row"><input type="checkbox" data-boundary="wilderness" ${S.showBounds.wilderness ? "checked" : ""} ${S.boundsOn ? "" : "disabled"}/><i class="lg-wild"></i><span>Wilderness areas</span></label>
+        <div class="lg-note">${S.boundsOn ? "Click one for its record counts" : "Clicks only open records"}</div></div>`;
+  }
+  function applyBoundsVisibility() {
+    for (const [k, lyr] of Object.entries(S.bounds)) lyr.visible = S.boundsOn && S.showBounds[k];
+    if (!S.boundsOn && S.view) S.view.closePopup();
   }
   $("#map-legend").addEventListener("change", (e) => {
     const k = e.target.dataset && e.target.dataset.boundary;
     if (!k) return;
     S.showBounds[k] = e.target.checked;
-    if (S.bounds[k]) S.bounds[k].visible = e.target.checked;
+    applyBoundsVisibility();
+  });
+  $("#map-legend").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-bounds-switch]")) return;
+    S.boundsOn = !S.boundsOn;
+    localStorage.setItem("wbp-qc-bounds", S.boundsOn ? "on" : "off");
+    applyBoundsVisibility();
+    renderLegend();
   });
 
   // ---------- boundary layers ----------
@@ -796,7 +810,7 @@ require([
       S.bounds[kind] = new FeatureLayer({
         // The Forest Service layer only draws when zoomed far out by default; show it at every zoom.
         url: b.url, outFields: [b.nameField], definitionExpression: "1=0", popupEnabled: false, minScale: 0, maxScale: 0,
-        visible: S.showBounds[kind], title: kind, ...boundaryStyle(kind),
+        visible: S.boundsOn && S.showBounds[kind], title: kind, ...boundaryStyle(kind),
       });
     }
     return [S.bounds.forest, S.bounds.wilderness].filter(Boolean);
@@ -811,9 +825,62 @@ require([
       wilderness: [...new Set(list.map((r) => String(r.attr.wilderness_area || "").trim()).filter(Boolean))].sort(),
     };
     for (const [kind, lyr] of Object.entries(S.bounds)) {
-      const where = names[kind].length ? `${C.boundaries[kind].nameField} IN (${sqlList(names[kind])})` : "1=0";
+      const b = C.boundaries[kind];
+      const hasRecs = names[kind].length ? `${b.nameField} IN (${sqlList(names[kind])})` : "";
+      let where = hasRecs || "1=0";
+      if (b.always) {
+        // Forests: one picked in the filter shows alone; a region shows that region's
+        // forests; otherwise every R1 / R6 forest plus any other forest with records.
+        const forest = fv("#f-forest"), region = fv("#f-region");
+        if (forest && forest !== "__none") where = `${b.nameField} = ${sqlList([forest])}`;
+        else if (b.regions[region]) where = `${b.regionField} = '${b.regions[region]}' AND forestname LIKE '%National Forest%'`;
+        else if (region === "other" || forest === "__none") where = hasRecs || "1=0";
+        else where = hasRecs ? `(${b.always}) OR ${hasRecs}` : b.always;
+      }
       if (lyr.definitionExpression !== where) lyr.definitionExpression = where;
     }
+  }
+
+  // Click on a boundary: its name and how many presence / absence records are in it,
+  // counted from the records' national_forest / wilderness_area (filled from the same
+  // boundaries), in the current filter and in all records.
+  const KIND_NAME = { wilderness: "Wilderness area", forest: "National forest" };
+  function boundaryCounts(list, kind, name) {
+    const inIt = (r) => (kind === "forest" ? r.forest : String(r.attr.wilderness_area || "").trim()) === name;
+    const c = { pres: 0, abs: 0 };
+    for (const r of list) if (inIt(r)) { if (r.attr.record_type === "Presence") c.pres++; else if (r.attr.record_type === "Absence") c.abs++; }
+    return c;
+  }
+  function showBoundaryPopup(hits, location) {
+    const list = filtered(), filteredNow = list.length !== S.records.length;
+    const seen = new Set();
+    const items = hits
+      .map((h) => ({ kind: Object.keys(S.bounds).find((k) => S.bounds[k] === h.graphic.layer), g: h.graphic }))
+      .filter((x) => x.kind)
+      .map((x) => ({ kind: x.kind, name: String(x.g.attributes[C.boundaries[x.kind].nameField] || "").trim() }))
+      .filter((x) => x.name && !seen.has(x.kind + x.name) && seen.add(x.kind + x.name))
+      .sort((a, b) => (a.kind === "wilderness" ? -1 : 1) - (b.kind === "wilderness" ? -1 : 1));
+    if (!items.length) return;
+    const el = document.createElement("div");
+    el.className = "bpop";
+    el.innerHTML = items.map((x, i) => {
+      const c = boundaryCounts(list, x.kind, x.name), all = boundaryCounts(S.records, x.kind, x.name);
+      const line = (o) => `<b>${fmtInt(o.pres)}</b> presence · <b>${fmtInt(o.abs)}</b> absence`;
+      return `<div class="bp-item">
+        <div class="bp-kind">${esc(KIND_NAME[x.kind])}</div>${i ? `<div class="bp-name">${esc(x.name)}</div>` : ""}
+        <div class="bp-counts">${line(c)}${filteredNow ? ` <span class="muted">in the current filter</span>` : ""}</div>
+        ${filteredNow ? `<div class="bp-all muted">All records: ${line(all)}</div>` : ""}
+        ${all.pres + all.abs ? `<button type="button" class="linkish" data-bfilter="${x.kind}" data-name="${esc(x.name)}">Show only these records</button>` : ""}</div>`;
+    }).join("");
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-bfilter]");
+      if (!b) return;
+      if (b.dataset.bfilter === "forest") $("#f-forest").value = b.dataset.name;
+      else { $("#f-land").value = "wilderness"; $("#f-text").value = b.dataset.name; }
+      S.view.closePopup();
+      onFilterChange();
+    });
+    S.view.openPopup({ title: items[0].name, content: el, location });
   }
 
   // ---------- map view ----------
@@ -826,13 +893,21 @@ require([
     if (S.view) return;
     renderLegend();
     S.gfx = new GraphicsLayer();
-    S.view = new MapView({ container: "map", map: new EsriMap({ basemap: themedBasemap(), layers: [...makeBoundaries(), S.gfx] }), center: [-118, 46], zoom: 5 });
+    S.view = new MapView({ container: "map", map: new EsriMap({ basemap: themedBasemap(), layers: [...makeBoundaries(), S.gfx] }), center: [-118, 46], zoom: 5,
+      // Our click handler opens the boundary popup; the view's own would close it again.
+      popupEnabled: false,
+      popup: { dockEnabled: false, collapseEnabled: false, dockOptions: { buttonEnabled: false }, visibleElements: { actionBar: false, collapseButton: false } } });
     S.toggle = new BasemapToggle({ view: S.view, nextBasemap: "hybrid" });
     S.view.ui.add(S.toggle, "bottom-right");
+    // Records win over boundaries; with boundaries switched off, only records respond.
     S.view.on("click", async (e) => {
-      const hit = await S.view.hitTest(e, { include: [S.gfx] });
-      const g = hit.results[0] && hit.results[0].graphic;
-      if (g && g.attributes && g.attributes.oid != null) openRecord(g.attributes.oid);
+      const bounds = S.boundsOn ? Object.values(S.bounds).filter((l) => l.visible) : [];
+      const hit = await S.view.hitTest(e, { include: [S.gfx, ...bounds] });
+      const rec = hit.results.find((h) => h.graphic && h.graphic.layer === S.gfx && h.graphic.attributes && h.graphic.attributes.oid != null);
+      if (rec) { S.view.closePopup(); openRecord(rec.graphic.attributes.oid); return; }
+      const polys = hit.results.filter((h) => h.graphic && h.graphic.layer !== S.gfx);
+      if (polys.length) showBoundaryPopup(polys, e.mapPoint);
+      else S.view.closePopup();
     });
     // Hover: a small label so Lila can see what a point is before opening it.
     let busy = false;

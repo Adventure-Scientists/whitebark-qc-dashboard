@@ -96,11 +96,15 @@ window.QC_CONFIG = {
   // Fields shown read-only (calculated by Survey123 from the location).
   readOnlyFields: ["horizontal_accuracy", "elevation", "wpef_data_check"],
 
-  // Boundaries drawn on the map. Each shows only the forests / wildernesses that hold
-  // records in the current filter; the names match national_forest and wilderness_area
-  // (filled hourly by field-data-sync from these same sources).
+  // Boundaries drawn on the map. Forests: every national forest in the Forest Service
+  // regions below (01 = Northern Region, Montana / north Idaho; 06 = Pacific Northwest,
+  // Oregon / Washington), records or not, plus any other forest holding records.
+  // Wildernesses: those holding records in the current filter. The names match
+  // national_forest and wilderness_area (filled hourly by field-data-sync from these
+  // same sources). Clicking one shows its presence / absence counts.
   boundaries: {
-    forest: { url: "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0", nameField: "forestname" },
+    forest: { url: "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0", nameField: "forestname",
+      always: "region IN ('01','06') AND forestname LIKE '%National Forest%'", regionField: "region", regions: { r1: "01", r6: "06" } },
     wilderness: { url: "https://services1.arcgis.com/ERdCHt0sNM6dENSD/arcgis/rest/services/Wilderness_Areas_in_the_United_States/FeatureServer/0", nameField: "NAME" },
   },
 };

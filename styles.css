@@ -410,3 +410,17 @@ label.lg-row { cursor: pointer; }
 .lg-row i.lg-wild { border: 1.5px dashed var(--text); background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--text-2) 3px 4px); }
 .lg-note { font-size: 11px; color: var(--text-2); margin-top: 2px; }
 .wpef-line { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 13px; flex-wrap: wrap; }
+
+/* Boundaries switch in the legend, and the boundary popup. */
+.lg-h-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.switch { position: relative; border: 1px solid var(--line-strong); background: var(--surface-3); color: var(--text-2); border-radius: 12px; height: 22px; min-width: 52px; padding: 0 8px 0 22px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; cursor: pointer; text-transform: none; }
+.switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-2); transition: left 0.15s; }
+.switch[aria-checked="true"] { background: var(--sage); border-color: var(--sage); color: var(--charcoal); padding: 0 22px 0 8px; }
+.switch[aria-checked="true"]::before { left: calc(100% - 17px); background: var(--charcoal); }
+.lg-bounds.off .lg-row { opacity: 0.45; }
+.bpop .bp-item + .bp-item { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.bpop .bp-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); }
+.bpop .bp-name { font-weight: 600; font-size: 14px; margin-top: 2px; }
+.bpop .bp-counts { margin-top: 4px; font-size: 14px; }
+.bpop .bp-all { font-size: 12px; margin-top: 2px; }
+.bpop .linkish { margin-top: 6px; padding: 0; }

@@ -17,7 +17,8 @@ require([
   "esri/layers/GraphicsLayer",
   "esri/Graphic",
   "esri/widgets/BasemapToggle",
-], (esriConfig, OAuthInfo, esriId, Portal, esriRequest, EsriMap, MapView, GraphicsLayer, Graphic, BasemapToggle) => {
+  "esri/layers/FeatureLayer",
+], (esriConfig, OAuthInfo, esriId, Portal, esriRequest, EsriMap, MapView, GraphicsLayer, Graphic, BasemapToggle, FeatureLayer) => {
   const C = window.QC_CONFIG;
   const I = window.QC_I18N, t = I.t;
   const FL = window.QC_FORM_LABELS || { fields: {}, choices: {} };
@@ -66,11 +67,15 @@ require([
       ["cone_conelet_presence_cleaned", "Cones (cleaned)"],
     ] },
   ];
-  const REVIEW_LABELS = { id_verified_by: "ID verified by", data_flag_reason: "Review notes", data_check_status: "Older check status" };
+  const REVIEW_LABELS = { id_verified_by: "ID verified by", data_flag_reason: "Review notes" };
+  // Lila's Data Check Status as the page's own two states (blank = not checked).
+  const qcKey = (v) => (v === C.qcApprove ? "Approved" : v === C.qcReject ? "Not Approved" : "");
   // Fields that are calculated from the point; changed only by moving it.
   const LOCKED = new Set([...(C.readOnlyFields || []), "latitude", "longitude"]);
 
   const S = {
+    bounds: {},
+    showBounds: { forest: true, wilderness: true },
     user: null,
     svc: null,
     meta: null,
@@ -298,8 +303,9 @@ require([
     if (forest) r.region = fr1 ? "r1" : /Klamath|Shasta|Six Rivers|Modoc|Inyo|Humboldt/i.test(forest) ? "other" : "r6";
     else if (hasLocation(r)) r.region = !inProjectArea(r) ? "other" : C.region1Test(r.geom.x, r.geom.y) ? "r1" : "r6";
     else r.region = "other";
-    const qc = a[C.qcField];
-    r.qc = qc && qc !== C.qcUnreviewed ? qc : "";
+    r.qc = qcKey(a[C.qcField]);
+    r.wpef = String(a[C.wpefField] || "").trim();
+    r.health = treeHealth(a);
   }
 
   // ---------- editing switch ----------
@@ -372,6 +378,20 @@ require([
   }
   const RUST_SIGNS = ["swollen_zone", "rodent_mammal_chewing", "roughened_bark", "old_cankers", "sporulating_cankers"];
   const MPB_SIGNS = ["pin_holes_in_tree_trunk", "pitch_tubes", "frass", "galleries_under_bark"];
+  const HEALTHY = "Live, healthy tree, no flagged branches";
+  // Tree health flags for the counts under the toolbar and the Tree health filter.
+  // Only Presence records are trees. "Signs" = the volunteer said yes or ticked a sign.
+  function treeHealth(a) {
+    if (a.record_type !== "Presence") return null;
+    const rust = multi(a.blister_rust), mpb = multi(a.mountain_pine_beetle), cones = multi(a.cone_conelet_presence);
+    return {
+      rust: rust.includes("yes") || rust.some((x) => RUST_SIGNS.includes(x)),
+      mpb: mpb.includes("yes") || mpb.some((x) => MPB_SIGNS.includes(x)),
+      dieback: !!a.flagged_branches && a.flagged_branches !== HEALTHY,
+      cones: cones.includes("Cones"),
+      conelets: cones.includes("Conelets"),
+    };
+  }
   function issuesFor(r, dupOids) {
     const a = r.attr, out = [];
     const add = (level, key, vars = {}) => out.push({ level, key, text: () => t(key, vars) });
@@ -428,7 +448,7 @@ require([
 
   // ---------- filters ----------
   const volunteerOf = (a) => a.volunteer_name || (a.volunteer_id ? `Volunteer #${a.volunteer_id}` : "");
-  const FILTER_IDS = ["#f-text", "#f-season", "#f-region", "#f-forest", "#f-land", "#f-type", "#f-cones", "#f-from", "#f-to", "#f-review", "#f-issues"];
+  const FILTER_IDS = ["#f-text", "#f-season", "#f-region", "#f-forest", "#f-land", "#f-type", "#f-cones", "#f-health", "#f-from", "#f-to", "#f-review", "#f-wpef", "#f-issues"];
   function fillFilters() {
     const season = $("#f-season");
     if (!season.options.length) {
@@ -447,7 +467,7 @@ require([
   function filtered() {
     const season = fv("#f-season"), region = fv("#f-region"), forest = fv("#f-forest"), type = fv("#f-type");
     const from = fv("#f-from"), to = fv("#f-to"), review = fv("#f-review"), issues = fv("#f-issues");
-    const land = fv("#f-land"), cones = fv("#f-cones");
+    const land = fv("#f-land"), cones = fv("#f-cones"), health = fv("#f-health"), wpef = fv("#f-wpef");
     const text = fv("#f-text").trim().toLowerCase().replace(/^#/, "");
     return S.records.filter((r) => {
       const a = r.attr, c = counts(r);
@@ -468,6 +488,7 @@ require([
         const c = multi(a.cone_conelet_presence);
         const has = { Cones: c.includes("Cones"), Conelets: c.includes("Conelets") };
         if ((cones === "Cones" || cones === "Conelets") && !has[cones]) return false;
+        if (cones === "any" && !(has.Cones || has.Conelets)) return false;
         if (cones === "both" && !(has.Cones && has.Conelets)) return false;
         if (cones === "none" && !(c.includes("I_dont_see_any") || c.includes("no"))) return false;
         if (cones === "unable" && !c.includes("Unable_to_assess")) return false;
@@ -477,6 +498,8 @@ require([
       if (issues === "error" && !c.errors) return false;
       if (issues === "warn" && !c.errors && !c.warns) return false;
       if (issues === "clean" && (c.errors || c.warns)) return false;
+      if (health && !(r.health && r.health[health])) return false;
+      if (wpef === "unreviewed" ? r.wpef && r.wpef !== "Not Checked" : wpef && r.wpef !== wpef) return false;
       if (review === "unreviewed" && r.qc) return false;
       if ((review === "Approved" || review === "Not Approved") && r.qc !== review) return false;
       if (text) {
@@ -499,7 +522,9 @@ require([
     if (fv("#f-type")) out.push({ ids: ["#f-type"], label: optText("#f-type") });
     if (fv("#f-cones")) out.push({ ids: ["#f-cones"], label: fv("#f-cones") === "none" || fv("#f-cones") === "unable" ? `Cones: ${optText("#f-cones").toLowerCase()}` : optText("#f-cones") });
     if (fv("#f-from") || fv("#f-to")) out.push({ ids: ["#f-from", "#f-to"], label: `${fv("#f-from") || "…"} – ${fv("#f-to") || "…"}` });
-    if (fv("#f-review")) out.push({ ids: ["#f-review"], label: optText("#f-review") });
+    if (fv("#f-health")) out.push({ ids: ["#f-health"], label: optText("#f-health") });
+    if (fv("#f-review")) out.push({ ids: ["#f-review"], label: `Your check: ${optText("#f-review").toLowerCase()}` });
+    if (fv("#f-wpef")) out.push({ ids: ["#f-wpef"], label: `WPEF: ${optText("#f-wpef").toLowerCase()}` });
     if (fv("#f-issues")) out.push({ ids: ["#f-issues"], label: optText("#f-issues") });
     return out;
   }
@@ -556,12 +581,39 @@ require([
       (withErr ? `<span class="s-err"><b>${fmtInt(withErr)}</b> with errors</span>` : "") +
       (withWarn ? `<span class="s-warn"><b>${fmtInt(withWarn)}</b> with warnings</span>` : "") +
       (S.qcOn ? `<span><b>${fmtInt(reviewed)}</b> checked</span>` : "");
+    renderHealth(list);
 
     if (S.tab === "table") renderTable(rows);
     if (S.tab === "map") drawMap(list);
     if (S.tab === "charts" && window.QC_CHARTS)
       window.QC_CHARTS.render(list, { C, t, esc, localDate, counts, volunteerOf, typeName, filters: { from: fv("#f-from"), to: fv("#f-to") } });
   }
+
+  // Tree health counts under the toolbar. Each one is a shortcut for its filter.
+  const HEALTH_TILES = [
+    ["rust", "Blister rust", "Trees where the volunteer said yes or ticked a blister rust sign", "#f-health", "rust"],
+    ["mpb", "Mountain pine beetle", "Trees where the volunteer said yes or ticked a beetle sign (pin holes, pitch tubes, frass, galleries)", "#f-health", "mpb"],
+    ["dieback", "Dieback", "Trees with flagged branches or part of the tree dead", "#f-health", "dieback"],
+    ["cones", "Cones", "Trees with cones (some also have conelets)", "#f-cones", "Cones"],
+    ["conelets", "Conelets", "Trees with conelets (some also have cones)", "#f-cones", "Conelets"],
+  ];
+  function renderHealth(list) {
+    const trees = list.filter((r) => r.health);
+    const pc = (n) => (trees.length ? Math.round((n / trees.length) * 100) : 0);
+    $("#health").innerHTML = `<span class="h-label"><b>${fmtInt(trees.length)}</b> trees</span>` + HEALTH_TILES.map(([k, label, tip, sel, val]) => {
+      const n = trees.filter((r) => r.health[k]).length;
+      const on = fv(sel) === val;
+      return `<button type="button" class="h-tile h-${k} ${on ? "on" : ""}" data-health-sel="${sel}" data-health-val="${esc(val)}" aria-pressed="${on}" title="${esc(tip)}. Click to ${on ? "stop filtering" : "show only these"}.">
+        <span class="h-n">${fmtInt(n)}</span><span class="h-name">${esc(label)}</span><span class="h-pc">${trees.length ? pc(n) + "%" : ""}</span></button>`;
+    }).join("");
+  }
+  $("#health").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-health-sel]");
+    if (!b) return;
+    const s = $(b.dataset.healthSel);
+    s.value = s.value === b.dataset.healthVal ? "" : b.dataset.healthVal;
+    onFilterChange();
+  });
 
   // ---------- table ----------
   const qcCls = (q) => (q === "Approved" ? "approved" : q === "Not Approved" ? "needs_fix" : "");
@@ -705,7 +757,63 @@ require([
         <div class="lg-row"><i style="background:${STATUS_COL.warn}"></i><span>Has warnings</span></div>
         <div class="lg-row"><i style="background:${STATUS_COL.ok}"></i><span>No issues, not checked</span></div>
         <div class="lg-row"><i style="background:${STATUS_COL.approved}"></i><span>Approved</span></div>
-        <div class="lg-row"><i style="background:${STATUS_COL.notapproved}"></i><span>Not approved</span></div></div>`;
+        <div class="lg-row"><i style="background:${STATUS_COL.notapproved}"></i><span>Flagged</span></div></div>
+      <div class="lg-group"><div class="lg-h">Boundaries</div>
+        <label class="lg-row"><input type="checkbox" data-boundary="forest" ${S.showBounds.forest ? "checked" : ""}/><i class="lg-forest"></i><span>National forests</span></label>
+        <label class="lg-row"><input type="checkbox" data-boundary="wilderness" ${S.showBounds.wilderness ? "checked" : ""}/><i class="lg-wild"></i><span>Wilderness areas</span></label>
+        <div class="lg-note">Only those with records in the filter</div></div>`;
+  }
+  $("#map-legend").addEventListener("change", (e) => {
+    const k = e.target.dataset && e.target.dataset.boundary;
+    if (!k) return;
+    S.showBounds[k] = e.target.checked;
+    if (S.bounds[k]) S.bounds[k].visible = e.target.checked;
+  });
+
+  // ---------- boundary layers ----------
+  // Forest Service forests and national wilderness areas, outlined under the points.
+  // Each layer's filter lists the names found on the filtered records, so picking
+  // Okanogan-Wenatchee shows just that forest with its records.
+  function boundaryStyle(kind) {
+    const dark = isDark();
+    if (kind === "forest")
+      return {
+        renderer: { type: "simple", symbol: { type: "simple-fill", color: [108, 160, 60, dark ? 0.12 : 0.1], outline: { color: [108, 160, 60, 1], width: 1.6 } } },
+        labelingInfo: [{ labelExpressionInfo: { expression: "$feature.forestname" }, minScale: 3000000, labelPlacement: "always-horizontal",
+          symbol: { type: "text", color: dark ? "#cfe3bb" : "#213515", haloColor: dark ? "#0a1006" : "#ffffff", haloSize: 1.5, font: { size: 11, weight: "bold" } } }],
+      };
+    const ink = dark ? [250, 251, 249] : [32, 33, 31];
+    return {
+      renderer: { type: "simple", symbol: { type: "simple-fill", style: "backward-diagonal", color: [...ink, 0.45], outline: { color: [...ink, 0.9], width: 1.2, style: "dash" } } },
+      labelingInfo: [{ labelExpressionInfo: { expression: "$feature.NAME" }, minScale: 600000, labelPlacement: "always-horizontal",
+        symbol: { type: "text", color: dark ? "#fafbf9" : "#20211f", haloColor: dark ? "#0a1006" : "#ffffff", haloSize: 1.5, font: { size: 10, style: "italic" } } }],
+    };
+  }
+  function makeBoundaries() {
+    for (const kind of ["forest", "wilderness"]) {
+      const b = C.boundaries && C.boundaries[kind];
+      if (!b) continue;
+      S.bounds[kind] = new FeatureLayer({
+        // The Forest Service layer only draws when zoomed far out by default; show it at every zoom.
+        url: b.url, outFields: [b.nameField], definitionExpression: "1=0", popupEnabled: false, minScale: 0, maxScale: 0,
+        visible: S.showBounds[kind], title: kind, ...boundaryStyle(kind),
+      });
+    }
+    return [S.bounds.forest, S.bounds.wilderness].filter(Boolean);
+  }
+  function restyleBoundaries() {
+    for (const [kind, lyr] of Object.entries(S.bounds)) Object.assign(lyr, boundaryStyle(kind));
+  }
+  const sqlList = (names) => names.map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
+  function filterBoundaries(list) {
+    const names = {
+      forest: [...new Set(list.map((r) => r.forest).filter(Boolean))].sort(),
+      wilderness: [...new Set(list.map((r) => String(r.attr.wilderness_area || "").trim()).filter(Boolean))].sort(),
+    };
+    for (const [kind, lyr] of Object.entries(S.bounds)) {
+      const where = names[kind].length ? `${C.boundaries[kind].nameField} IN (${sqlList(names[kind])})` : "1=0";
+      if (lyr.definitionExpression !== where) lyr.definitionExpression = where;
+    }
   }
 
   // ---------- map view ----------
@@ -718,7 +826,7 @@ require([
     if (S.view) return;
     renderLegend();
     S.gfx = new GraphicsLayer();
-    S.view = new MapView({ container: "map", map: new EsriMap({ basemap: themedBasemap(), layers: [S.gfx] }), center: [-118, 46], zoom: 5 });
+    S.view = new MapView({ container: "map", map: new EsriMap({ basemap: themedBasemap(), layers: [...makeBoundaries(), S.gfx] }), center: [-118, 46], zoom: 5 });
     S.toggle = new BasemapToggle({ view: S.view, nextBasemap: "hybrid" });
     S.view.ui.add(S.toggle, "bottom-right");
     S.view.on("click", async (e) => {
@@ -753,6 +861,7 @@ require([
     if (!S.gfx) return;
     S.gfx.removeAll();
     const mapped = list.filter(hasLocation);
+    filterBoundaries(list);
     showEmpty("#map-empty", mapped.length);
     // Absences under presences; the open record on top.
     const rank = (r) => (r.oid === S.modal ? 3 : r.attr.record_type === "Presence" ? 2 : 1);
@@ -831,8 +940,7 @@ require([
     const a = r.attr;
     const i = S.order.indexOf(r.oid);
     const pos = i >= 0 ? `${fmtInt(i + 1)} of ${fmtInt(S.order.length)}` : "Not in the current filter";
-    const st = current(r, C.qcField);
-    const stKey = st && st !== C.qcUnreviewed ? st : "";
+    const stKey = qcKey(current(r, C.qcField));
     const sub = [niceDateTime(a.date_time) && `${niceDateTime(a.date_time)} ${C.timeZoneLabel}`, volunteerOf(a), r.forest].filter(Boolean);
     const arrow = (dir, dis) => `<button type="button" class="icon-btn nav" data-act="${dir}" ${dis ? "disabled" : ""} title="${dir === "prev" ? "Previous record (←)" : "Next record (→)"}" aria-label="${dir === "prev" ? "Previous record" : "Next record"}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === "prev" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`;
@@ -941,18 +1049,22 @@ require([
 
     // 2. Review.
     if (S.qcOn) {
-      const st = current(r, C.qcField);
-      const stKey = st && st !== C.qcUnreviewed ? st : "";
+      const stKey = qcKey(current(r, C.qcField));
+      const wp = String(a[C.wpefField] || "").trim() || "Not Checked";
+      const wpLine = S.fieldsBy.has(C.wpefField)
+        ? `<p class="wpef-line"><span class="pill ${wp === "Approved" ? "approved" : wp === "Not Approved" ? "needs_fix" : "unchecked"}">${esc(I.has("wpef_" + wp) ? t("wpef_" + wp) : wp)}</span>
+            <span class="muted">${wp === "Approved" ? "In the Forest Service's verified data." : "Set by the WPEF partner, not here."}</span></p>` : "";
       const extras = QCX.filter((n) => S.fieldsBy.has(n));
       const last = a.EditDate ? `Last edited ${niceDate(a.EditDate)} by ${editorOf(a)}` : "";
       h += `<section class="m-card m-review"><h3>Review <span class="count">${esc(last)}</span></h3>
         ${S.canEdit ? `<div class="rv-buttons">
-          <button type="button" class="rv approve ${stKey === "Approved" ? "on" : ""}" data-review="Approved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Approve</button>
-          <button type="button" class="rv reject ${stKey === "Not Approved" ? "on" : ""}" data-review="Not Approved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Not approved</button>
+          <button type="button" class="rv approve ${stKey === "Approved" ? "on" : ""}" data-review="${esc(C.qcApprove)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Approve</button>
+          <button type="button" class="rv reject ${stKey === "Not Approved" ? "on" : ""}" data-review="${esc(C.qcReject)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Flag</button>
           ${stKey ? `<button type="button" class="linkish" data-review="${esc(C.qcUnreviewed)}">Reset to not checked</button>` : ""}
         </div>` : `<p class="muted">Status: <b>${esc(stKey ? statusName(stKey) : "Not checked")}</b></p>`}
+        ${wpLine}
         <div class="fgrid">${extras.map((n) => fieldBlock(r, S.fieldsBy.get(n), REVIEW_LABELS[n] || fieldLabelFallback(S.fieldsBy.get(n)), n === "data_flag_reason")).join("")}</div>
-        ${S.canEdit && !editing ? `<p class="hint">Approve or Not approved saves straight away. Use <b>Edit record</b> to change answers or review notes.</p>` : ""}</section>`;
+        ${S.canEdit && !editing ? `<p class="hint">${esc(t("review_hint"))}</p>` : ""}</section>`;
     }
 
     // 3. Edit switch for the answers.
@@ -963,7 +1075,7 @@ require([
     else h += `<p class="readonly-note">${esc(t("edit_readonly_note"))}</p>`;
 
     // 4. The answers, grouped the way the form asks them.
-    const used = new Set([...QCX, C.qcField]);
+    const used = new Set([...QCX, C.qcField, C.wpefField]);
     const emptySecs = [];
     for (const sec of SECTIONS) {
       const fs = sec.fields.filter(([n]) => S.fieldsBy.has(n));
@@ -1263,6 +1375,7 @@ require([
     if (S.view) {
       // Switch the terrain basemap; the imagery toggle starts again from it.
       S.view.map.basemap = themedBasemap();
+      restyleBoundaries();
       S.view.ui.remove(S.toggle);
       S.toggle.destroy();
       S.toggle = new BasemapToggle({ view: S.view, nextBasemap: "hybrid" });

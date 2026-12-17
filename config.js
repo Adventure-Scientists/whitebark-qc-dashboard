@@ -60,13 +60,21 @@ window.QC_CONFIG = {
   // usernames see the switch (changing the view also needs an org admin or its owner).
   editAdmins: ["rjones_advsci"],
 
-  // Review status lives in the survey's existing wpef_data_check question.
-  // "Not Checked" and blank both count as not reviewed.
-  qcField: "wpef_data_check",
-  qcStatuses: ["Approved", "Not Approved", "Not Checked"],
-  qcUnreviewed: "Not Checked",
-  // Older review questions still on the layer, shown with the review buttons.
-  qcExtraFields: ["id_verified_by", "data_flag_reason", "data_check_status"],
+  // Two review steps, two fields:
+  // 1. Lila's check is Data Check Status (data_check_status). The Approve / Flag buttons
+  //    set it. "Checked" records (and any marked "Very confident") appear in the
+  //    "Whitebark Pine Observations to Verify" view that our WPEF partner checks.
+  // 2. WPEF's check is WPEF Data Check Status (wpef_data_check), set by the partner.
+  //    "Approved" records appear in "Verified Whitebark Pine Data", which feeds the
+  //    Forest Service dashboard. This page only shows and filters it, never changes it.
+  // "Not_checked" and blank both count as not reviewed.
+  qcField: "data_check_status",
+  qcApprove: "Checked",
+  qcReject: "Flag",
+  qcUnreviewed: "Not_checked",
+  wpefField: "wpef_data_check",
+  // Other review questions on the layer, shown with the review buttons.
+  qcExtraFields: ["id_verified_by", "data_flag_reason"],
 
   // The map opens on this box (WGS84 degrees: Oregon, Washington, Idaho panhandle, Montana).
   projectArea: { xmin: -124.8, ymin: 41.8, xmax: -104.0, ymax: 49.1 },
@@ -86,5 +94,13 @@ window.QC_CONFIG = {
   // Fields never shown in the edit form (system fields and calculated GPS details shown elsewhere).
   hiddenFields: [],
   // Fields shown read-only (calculated by Survey123 from the location).
-  readOnlyFields: ["horizontal_accuracy", "elevation"],
+  readOnlyFields: ["horizontal_accuracy", "elevation", "wpef_data_check"],
+
+  // Boundaries drawn on the map. Each shows only the forests / wildernesses that hold
+  // records in the current filter; the names match national_forest and wilderness_area
+  // (filled hourly by field-data-sync from these same sources).
+  boundaries: {
+    forest: { url: "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0", nameField: "forestname" },
+    wilderness: { url: "https://services1.arcgis.com/ERdCHt0sNM6dENSD/arcgis/rest/services/Wilderness_Areas_in_the_United_States/FeatureServer/0", nameField: "NAME" },
+  },
 };

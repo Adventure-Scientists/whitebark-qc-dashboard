@@ -14,19 +14,30 @@ What it does:
   name or ID, trail, notes, ranger district), season (default 2026–27), region
   (R1 ID/MT, R6 OR/WA), national forest (including "no forest assigned"), land
   (in a national forest / in a wilderness area / in neither; a wilderness inside a
-  forest counts as both), record type, cones or conelets (cones / conelets / both /
-  none seen / unable to assess; a record with both counts under each), date range,
-  review status and automatic-check status. Filters apply as they
+  forest counts as both), record type, cones or conelets (cones / conelets / at
+  least one / both / none seen / unable to assess; a record with both counts under
+  each), tree health (blister rust signs / mountain pine beetle signs / dieback),
+  date range, your check (Data Check Status), WPEF check (WPEF Data Check Status)
+  and automatic-check status. Filters apply as they
   change; **Done** or the arrow collapses the panel. Active filters show as chips
   next to the button, each with a × to remove it.
+- **Tree health counts** under the toolbar, for the Presence records (trees) in the
+  current filter: blister rust, mountain pine beetle, dieback, cones, conelets, each
+  with its share of trees. "Signs" means the volunteer said yes or ticked a sign;
+  dieback is any answer other than "Live, healthy tree, no flagged branches"; a
+  tree with cones and conelets counts in both. Click one to show only those trees
+  (click again to stop).
 - **Light / Dark** switch in the top bar. Both use the brand's land palette (pine
   green surfaces, sage green marks, ranger orange buttons, black or white text, no
   blues). The choice is saved in that browser; a first visit follows the computer's
   own light/dark setting. Dark mode also switches the map to a dark basemap.
 - **Map**: every filtered record. Presence = tree icon, Absence = X, old trip
   reports = dot. Colour = status (orange errors, amber warnings, white no issues,
-  sage green approved, black not approved, gray in dark mode); a legend sits
-  bottom-left. Hover for record
+  sage green approved, black flagged, gray in dark mode); a legend sits
+  bottom-left. **Boundaries**: national forests (sage outline, from the Forest
+  Service EDW layer) and wilderness areas (hatched, from the national wilderness
+  layer) that hold records in the current filter, so picking a forest shows just
+  that forest and its records. The legend's checkboxes hide either. Hover for record
   #, date and volunteer; click to open. Basemap toggles between topo and imagery.
 - **Table**: sortable list of the filtered records, plus the two CSV downloads.
 - Automatic checks on each record: missing, future or after-submission dates; dates
@@ -51,10 +62,16 @@ What it does:
   records. Absence records skip the tree sections.
   ‹ › arrows (or the ← → keys) go to the previous / next record in the current
   filter and table order; Esc closes.
-- **Review**: Approve / Not approved buttons save to the survey's existing
-  `wpef_data_check` question straight away (reset goes back to Not Checked; blank
-  counts as not checked). The older review fields still on the layer
-  (`id_verified_by`, `data_flag_reason` shown as "Review notes", `data_check_status`)
+- **Review** has two steps on two fields:
+  1. **Lila's check, Data Check Status** (`data_check_status`). Approve sets it to
+     Checked, Flag to Flag, reset to Not checked; each saves straight away. Checked
+     records (and any the volunteer marked "Very confident") appear in the
+     "Whitebark Pine Observations to Verify" view that the WPEF partner reviews.
+  2. **WPEF's check, WPEF Data Check Status** (`wpef_data_check`), set by the
+     partner. Approved records appear in "Verified Whitebark Pine Data", which feeds
+     the Forest Service dashboard. Shown and filterable here, never editable.
+  Until 2026-12-17 the buttons wrongly wrote `wpef_data_check`; one record (#1104)
+  was approved that way. `id_verified_by` and `data_flag_reason` ("Review notes")
   sit in the same card. Who changed a record last comes from ArcGIS's Editor / EditDate.
 - **Edit record** switches the answers to form inputs (every field, including the
   multi-select questions). Changed fields are marked; Save / Discard appear at the

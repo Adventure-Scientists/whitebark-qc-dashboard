@@ -390,3 +390,23 @@ button.blank-toggle { background: none; border: 0; padding: 2px 6px; margin-left
 button.blank-toggle span { font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }
 button.blank-toggle:hover { background: var(--hover); }
 .m-empty-secs button.linkish { font-size: 12px; color: var(--text); text-decoration-color: var(--accent); }
+
+/* Tree health counts under the toolbar (each is a filter shortcut). */
+.health { display: flex; align-items: stretch; gap: 8px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line); flex-wrap: wrap; flex: none; }
+.health .h-label { align-self: center; font-size: 13px; color: var(--text-2); margin-right: 4px; }
+.health .h-label b { color: var(--text); }
+.h-tile { display: inline-flex; align-items: baseline; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: 6px; padding: 5px 10px; cursor: pointer; color: var(--text); font: inherit; }
+.h-tile:hover { border-color: var(--line-strong); }
+.h-tile.on { background: var(--surface-3); border-color: var(--text-2); }
+.h-tile .h-n { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.h-tile .h-name { font-size: 13px; font-weight: 500; }
+.h-tile .h-pc { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.h-tile.h-rust, .h-tile.h-mpb, .h-tile.h-dieback { border-left-color: var(--warn); }
+.h-tile.h-cones, .h-tile.h-conelets { border-left-color: var(--sage); }
+/* Boundary rows in the map legend. */
+.lg-row input { margin: 0; accent-color: var(--sage); }
+label.lg-row { cursor: pointer; }
+.lg-row i.lg-forest { background: rgba(108, 160, 60, 0.2); border: 2px solid #6ca03c; }
+.lg-row i.lg-wild { border: 1.5px dashed var(--text); background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--text-2) 3px 4px); }
+.lg-note { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+.wpef-line { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 13px; flex-wrap: wrap; }

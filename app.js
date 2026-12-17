@@ -428,7 +428,7 @@ require([
 
   // ---------- filters ----------
   const volunteerOf = (a) => a.volunteer_name || (a.volunteer_id ? `Volunteer #${a.volunteer_id}` : "");
-  const FILTER_IDS = ["#f-text", "#f-season", "#f-region", "#f-forest", "#f-type", "#f-from", "#f-to", "#f-review", "#f-issues"];
+  const FILTER_IDS = ["#f-text", "#f-season", "#f-region", "#f-forest", "#f-land", "#f-type", "#f-cones", "#f-from", "#f-to", "#f-review", "#f-issues"];
   function fillFilters() {
     const season = $("#f-season");
     if (!season.options.length) {
@@ -447,6 +447,7 @@ require([
   function filtered() {
     const season = fv("#f-season"), region = fv("#f-region"), forest = fv("#f-forest"), type = fv("#f-type");
     const from = fv("#f-from"), to = fv("#f-to"), review = fv("#f-review"), issues = fv("#f-issues");
+    const land = fv("#f-land"), cones = fv("#f-cones");
     const text = fv("#f-text").trim().toLowerCase().replace(/^#/, "");
     return S.records.filter((r) => {
       const a = r.attr, c = counts(r);
@@ -454,6 +455,23 @@ require([
       if (region && r.region !== region) return false;
       if (forest === "__none" ? r.forest : forest && r.forest !== forest) return false;
       if (type && a.record_type !== type) return false;
+      // Land: from the national_forest and wilderness_area fields (filled hourly from the
+      // location). A point in a wilderness inside a national forest counts as both.
+      if (land) {
+        const inForest = !!r.forest, inWild = !blank(a.wilderness_area);
+        if (land === "forest" && !inForest) return false;
+        if (land === "wilderness" && !inWild) return false;
+        if (land === "neither" && (inForest || inWild)) return false;
+      }
+      // Cones: a record with both counts under Cones and under Conelets.
+      if (cones) {
+        const c = multi(a.cone_conelet_presence);
+        const has = { Cones: c.includes("Cones"), Conelets: c.includes("Conelets") };
+        if ((cones === "Cones" || cones === "Conelets") && !has[cones]) return false;
+        if (cones === "both" && !(has.Cones && has.Conelets)) return false;
+        if (cones === "none" && !(c.includes("I_dont_see_any") || c.includes("no"))) return false;
+        if (cones === "unable" && !c.includes("Unable_to_assess")) return false;
+      }
       if (from && r.date < from) return false;
       if (to && r.date > to) return false;
       if (issues === "error" && !c.errors) return false;
@@ -463,7 +481,7 @@ require([
       if ((review === "Approved" || review === "Not Approved") && r.qc !== review) return false;
       if (text) {
         const hay = [r.oid, a.volunteer_name, a.volunteer_id, a.trail_geography_name, a.additional_notes, a.adventure_report,
-          a.data_flag_reason, r.forest, a.ranger_district].join(" ").toLowerCase();
+          a.data_flag_reason, r.forest, a.ranger_district, a.wilderness_area].join(" ").toLowerCase();
         if (!hay.includes(text)) return false;
       }
       return true;
@@ -477,7 +495,9 @@ require([
     if (fv("#f-season")) out.push({ ids: ["#f-season"], label: optText("#f-season") });
     if (fv("#f-region")) out.push({ ids: ["#f-region"], label: optText("#f-region") });
     if (fv("#f-forest")) out.push({ ids: ["#f-forest"], label: optText("#f-forest").replace(/ National Forest$/, " NF") });
+    if (fv("#f-land")) out.push({ ids: ["#f-land"], label: optText("#f-land") });
     if (fv("#f-type")) out.push({ ids: ["#f-type"], label: optText("#f-type") });
+    if (fv("#f-cones")) out.push({ ids: ["#f-cones"], label: fv("#f-cones") === "none" || fv("#f-cones") === "unable" ? `Cones: ${optText("#f-cones").toLowerCase()}` : optText("#f-cones") });
     if (fv("#f-from") || fv("#f-to")) out.push({ ids: ["#f-from", "#f-to"], label: `${fv("#f-from") || "…"} – ${fv("#f-to") || "…"}` });
     if (fv("#f-review")) out.push({ ids: ["#f-review"], label: optText("#f-review") });
     if (fv("#f-issues")) out.push({ ids: ["#f-issues"], label: optText("#f-issues") });

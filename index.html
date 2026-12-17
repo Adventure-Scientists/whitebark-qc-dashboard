@@ -17,7 +17,7 @@
       document.write('<link id="esri-theme" rel="stylesheet" href="https://js.arcgis.com/4.34/esri/themes/' + t + '/main.css" />');
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <header class="topbar">
@@ -71,7 +71,25 @@
           </select>
         </label>
         <label class="fp-field"><span>National forest</span><select id="f-forest"></select></label>
+        <label class="fp-field"><span>Land</span>
+          <select id="f-land">
+            <option value="">Any</option>
+            <option value="forest">In a national forest</option>
+            <option value="wilderness">In a wilderness area</option>
+            <option value="neither">In neither</option>
+          </select>
+        </label>
         <label class="fp-field"><span>Record type</span><select id="f-type"></select></label>
+        <label class="fp-field"><span>Cones or conelets</span>
+          <select id="f-cones">
+            <option value="">Any</option>
+            <option value="Cones">Cones</option>
+            <option value="Conelets">Conelets</option>
+            <option value="both">Both cones and conelets</option>
+            <option value="none">None seen</option>
+            <option value="unable">Unable to assess</option>
+          </select>
+        </label>
         <div class="fp-field"><span>Date</span>
           <div class="fp-dates">
             <input type="date" id="f-from" aria-label="From date" />
@@ -193,11 +211,11 @@
   <div id="tip" class="tip" hidden></div>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="config.js?v=9"></script>
-  <script src="form-labels.js?v=9"></script>
-  <script src="i18n.js?v=9"></script>
+  <script src="config.js?v=10"></script>
+  <script src="form-labels.js?v=10"></script>
+  <script src="i18n.js?v=10"></script>
   <script src="https://js.arcgis.com/4.34/init.js"></script>
-  <script src="charts.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="charts.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

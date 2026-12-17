@@ -12,8 +12,11 @@ What it does:
   one with `#map`, `#table` or `#charts`). Each fills the page.
 - **Filters** button (top left) opens a side panel: search (record #, volunteer
   name or ID, trail, notes, ranger district), season (default 2026–27), region
-  (R1 ID/MT, R6 OR/WA), national forest (including "no forest assigned"), record
-  type, date range, review status and automatic-check status. Filters apply as they
+  (R1 ID/MT, R6 OR/WA), national forest (including "no forest assigned"), land
+  (in a national forest / in a wilderness area / in neither; a wilderness inside a
+  forest counts as both), record type, cones or conelets (cones / conelets / both /
+  none seen / unable to assess; a record with both counts under each), date range,
+  review status and automatic-check status. Filters apply as they
   change; **Done** or the arrow collapses the panel. Active filters show as chips
   next to the button, each with a × to remove it.
 - **Light / Dark** switch in the top bar. Both use the brand's land palette (pine

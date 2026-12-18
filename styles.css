@@ -437,3 +437,10 @@ label.lg-row { cursor: pointer; }
 .bpop .bp-counts { margin-top: 4px; font-size: 14px; }
 .bpop .bp-all { font-size: 12px; margin-top: 2px; }
 .bpop .linkish { margin-top: 6px; padding: 0; }
+
+/* The map's focus outline (ArcGIS draws a blue ring at z-index 999 when the map has
+   focus). Show it only for keyboard focus, not after a mouse click, and keep the
+   map's layers inside its own stacking context so nothing on it can draw over the
+   record panel. */
+.esri-view { isolation: isolate; }
+.esri-view .esri-view-surface:focus:not(:focus-visible)::after { outline: none; }

@@ -124,6 +124,7 @@ if (window.QC_SITE === "wpef") Object.assign(window.QC_CONFIG, {
   qcField: "wpef_data_check", qcApprove: "Approved", qcReject: "Not Approved", qcUnreviewed: "Not Checked",
   qcExtraFields: [],
   reviewOnly: true, // only the WPEF check can be changed here
+  simpleLegend: true, // one column: Whitebark Pine, National forests, Wilderness areas; no headers or On / Off switch
   presenceOnly: true, // the view holds Presence records only: no Record type filter or Absence legend
   editAdmins: [],
   readOnlyFields: ["horizontal_accuracy", "elevation"],

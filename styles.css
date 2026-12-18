@@ -410,6 +410,11 @@ button.blank-toggle:hover { background: var(--hover); }
 .h-tile.h-cones, .h-tile.h-conelets { border-left-color: var(--sage); }
 /* Boundary rows in the map legend. */
 .lg-row input { margin: 0; accent-color: var(--sage); }
+/* Simple legend (WPEF page): one grid so checkboxes, symbols and labels share columns. */
+.lg-simple { display: grid; grid-template-columns: 14px 16px auto; column-gap: 8px; row-gap: 6px; align-items: center; }
+.lg-simple .lg-row { display: contents; }
+.lg-simple .lg-row img, .lg-simple .lg-row i { justify-self: center; margin: 0; }
+.lg-simple .lg-row input { width: 14px; height: 14px; }
 label.lg-row { cursor: pointer; }
 .lg-row i.lg-forest { background: rgba(108, 160, 60, 0.15); border: 1px solid #6ca03c; }
 .lg-row i.lg-wild { border: 1px dashed var(--text); background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--text-2) 3px 4px); }

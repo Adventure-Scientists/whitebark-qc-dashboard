@@ -77,7 +77,9 @@ require([
   const S = {
     bounds: {},
     showBounds: { forest: true, wilderness: true },
-    boundsOn: localStorage.getItem("wbp-qc-bounds") !== "off",
+    // The simple legend (WPEF page) has no On / Off switch: boundaries stay on, each
+    // layer has its own checkbox.
+    boundsOn: !!C.simpleLegend || localStorage.getItem("wbp-qc-bounds") !== "off",
     user: null,
     svc: null,
     meta: null,
@@ -766,6 +768,15 @@ require([
   const typeIcon = (kind) => `<img class="ti" alt="" src="data:image/svg+xml;charset=UTF-8,${encodeURIComponent(iconSvg(shape(kind), kind === "Presence" ? "#6ca03c" : "#fafbf9", false))}"/>`;
 
   function renderLegend() {
+    // One aligned column: [checkbox][symbol][label]; the point row leaves the checkbox
+    // cell empty so all three symbols and labels line up.
+    if (C.simpleLegend) {
+      $("#map-legend").innerHTML = `<div class="lg-simple">
+        <div class="lg-row"><span></span>${dotSvg("tree")}<span>${esc(t("lg_presence"))}</span></div>
+        <label class="lg-row"><input type="checkbox" data-boundary="forest" ${S.showBounds.forest ? "checked" : ""}/><i class="lg-forest"></i><span>National forests</span></label>
+        <label class="lg-row"><input type="checkbox" data-boundary="wilderness" ${S.showBounds.wilderness ? "checked" : ""}/><i class="lg-wild"></i><span>Wilderness areas</span></label></div>`;
+      return;
+    }
     $("#map-legend").innerHTML = `
       <div class="lg-group"><div class="lg-h">Record type</div>
         <div class="lg-row">${dotSvg("tree")}<span>${esc(t("lg_presence"))}</span></div>

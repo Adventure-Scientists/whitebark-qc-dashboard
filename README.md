@@ -162,8 +162,9 @@ the Whitebark Pine Ecosystem Foundation, who does the second check
   "Whitebark Pine Observations to Verify" view, sign-in through www.arcgis.com (any
   organization's account), `wpef_data_check` as the review field (Approve / Not
   approved / Reset), no answer editing or point moving, no Record type filter,
-  presence / absence split or volunteer chart, "Whitebark Pine" in the map legend
-  (`presenceOnly`; the view holds Presence records), and its own
+  presence / absence split or volunteer chart, a one-column map legend (Whitebark Pine, National
+  forests, Wilderness areas; checkboxes for the two boundaries, no headers or On / Off
+  switch: `simpleLegend`) (`presenceOnly`; the view holds Presence records), and its own
   wording (`strings`).
 - The view (`d0fa4a48…`, filter: id_confidence = Very confident OR
   data_check_status = Checked) is shared with the WPEF / AS Collaboration and Sharing

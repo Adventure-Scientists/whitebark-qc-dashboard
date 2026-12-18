@@ -24,7 +24,7 @@
       document.write('<link id="esri-theme" rel="stylesheet" href="https://js.arcgis.com/4.34/esri/themes/' + t + '/main.css" />');
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <header class="topbar">
@@ -193,7 +193,7 @@
         <div class="tiles" id="ch-tiles"></div>
         <section class="card" data-chart="weekly">
           <header><h2>RECORDS PER WEEK</h2><button type="button" class="secondary small tbl-btn">Show table</button></header>
-          <p class="sub">Presence and absence records by week of the record date.</p>
+          <p class="sub" data-i18n="ch_weekly_sub">Presence and absence records by week of the record date.</p>
           <div class="chart-body"></div><div class="chart-table" hidden></div>
         </section>
         <section class="card" data-chart="forests">
@@ -203,7 +203,7 @@
         </section>
         <section class="card" data-chart="health">
           <header><h2>TREE HEALTH</h2><button type="button" class="secondary small tbl-btn">Show table</button></header>
-          <p class="sub">Presence records only. Share of trees assessed for each question.</p>
+          <p class="sub" data-i18n="ch_health_sub">Presence records only. Share of trees assessed for each question.</p>
           <div class="chart-body"></div><div class="chart-table" hidden></div>
         </section>
         <section class="card" data-chart="volunteers">
@@ -237,11 +237,11 @@
   <div id="tip" class="tip" hidden></div>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="config.js?v=17"></script>
-  <script src="form-labels.js?v=17"></script>
-  <script src="i18n.js?v=17"></script>
+  <script src="config.js?v=18"></script>
+  <script src="form-labels.js?v=18"></script>
+  <script src="i18n.js?v=18"></script>
   <script src="https://js.arcgis.com/4.34/init.js"></script>
-  <script src="charts.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="charts.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

@@ -161,8 +161,9 @@ the Whitebark Pine Ecosystem Foundation, who does the second check
   `if (window.QC_SITE === "wpef")` block at the end of `config.js` switches it to the
   "Whitebark Pine Observations to Verify" view, sign-in through www.arcgis.com (any
   organization's account), `wpef_data_check` as the review field (Approve / Not
-  approved / Reset), no answer editing or point moving, no Record type filter or
-  Absence legend row (`presenceOnly`; the view holds Presence records), and its own
+  approved / Reset), no answer editing or point moving, no Record type filter,
+  presence / absence split or volunteer chart, "Whitebark Pine" in the map legend
+  (`presenceOnly`; the view holds Presence records), and its own
   wording (`strings`).
 - The view (`d0fa4a48…`, filter: id_confidence = Very confident OR
   data_check_status = Checked) is shared with the WPEF / AS Collaboration and Sharing

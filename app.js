@@ -768,7 +768,7 @@ require([
   function renderLegend() {
     $("#map-legend").innerHTML = `
       <div class="lg-group"><div class="lg-h">Record type</div>
-        <div class="lg-row">${dotSvg("tree")}<span>Presence</span></div>
+        <div class="lg-row">${dotSvg("tree")}<span>${esc(t("lg_presence"))}</span></div>
 ${C.presenceOnly ? "" : `
         <div class="lg-row">${dotSvg("x")}<span>Absence</span></div>`}</div>
 
@@ -862,7 +862,7 @@ ${C.presenceOnly ? "" : `
   function boundaryCounts(list, kind, name) {
     const inIt = (r) => (kind === "forest" ? r.forest : String(r.attr.wilderness_area || "").trim()) === name;
     const c = { pres: 0, abs: 0 };
-    for (const r of list) if (inIt(r)) { if (r.attr.record_type === "Presence") c.pres++; else if (r.attr.record_type === "Absence") c.abs++; }
+    for (const r of list) if (inIt(r)) { if (C.presenceOnly || r.attr.record_type === "Presence") c.pres++; else if (r.attr.record_type === "Absence") c.abs++; }
     return c;
   }
   function showBoundaryPopup(hits, location) {
@@ -879,7 +879,7 @@ ${C.presenceOnly ? "" : `
     el.className = "bpop";
     el.innerHTML = items.map((x, i) => {
       const c = boundaryCounts(list, x.kind, x.name), all = boundaryCounts(S.records, x.kind, x.name);
-      const line = (o) => `<b>${fmtInt(o.pres)}</b> presence` + (C.presenceOnly ? "" : ` · <b>${fmtInt(o.abs)}</b> absence`);
+      const line = (o) => C.presenceOnly ? `<b>${fmtInt(o.pres)}</b> records` : `<b>${fmtInt(o.pres)}</b> presence · <b>${fmtInt(o.abs)}</b> absence`;
       return `<div class="bp-item">
         <div class="bp-kind">${esc(KIND_NAME[x.kind])}${x.pct != null ? ` · above 5,000 ft (${x.pct}% of the forest)` : ""}</div>${i ? `<div class="bp-name">${esc(x.name)}</div>` : ""}
         <div class="bp-counts">${line(c)}${filteredNow ? ` <span class="muted">in the current filter</span>` : ""}</div>

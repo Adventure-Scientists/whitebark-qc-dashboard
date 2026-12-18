@@ -20,7 +20,10 @@ window.QC_CHARTS = (() => {
   const multi = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
   const dayNum = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
   const numDay = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
-  const typeKey = (r) => (r.attr.record_type === "Presence" ? "pres" : r.attr.record_type === "Absence" ? "abs" : "other");
+  // presenceOnly (WPEF page): one record type, so no presence / absence split and no
+  // volunteer chart; every record counts as one series.
+  const ONE = () => !!(window.QC_CONFIG || {}).presenceOnly;
+  const typeKey = (r) => (ONE() || r.attr.record_type === "Presence" ? "pres" : r.attr.record_type === "Absence" ? "abs" : "other");
 
   const tableHtml = (head, rows) =>
     `<table class="data"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows
@@ -48,8 +51,9 @@ window.QC_CHARTS = (() => {
     const rust = assessed.filter((s) => s === "signs").length;
     return `
       <div class="tile"><div class="label">${esc(t("tile_records"))}</div><div class="value">${num(list.length)}</div></div>
+${ONE() ? "" : `
       <div class="tile"><div class="label">${esc(t("tile_presence"))}</div><div class="value">${num(pres.length)}</div></div>
-      <div class="tile"><div class="label">${esc(t("tile_absence"))}</div><div class="value">${num(abs.length)}</div></div>
+      <div class="tile"><div class="label">${esc(t("tile_absence"))}</div><div class="value">${num(abs.length)}</div></div>`}
       <div class="tile"><div class="label">${esc(t("tile_volunteers"))}</div><div class="value">${num(vols.size)}</div></div>
       <div class="tile wide"><div class="label">${esc(t("tile_checked"))}</div><div class="value">${num(checked)} <small>/ ${num(list.length)}</small></div>
         <div class="meter"><span style="width:${share}%"></span></div><div class="delta">${esc(t("tile_approved_of", { n: num(approved) }))}</div></div>
@@ -81,7 +85,8 @@ window.QC_CHARTS = (() => {
     weeks.forEach((b, i) => {
       const x = Lm + i * bw, gap = Math.min(2, bw * 0.15);
       let base = 0;
-      const tipTxt = t("wk_tip", { date: numDay(b.w), p: b.pres, a: b.abs, o: b.other ? t("wk_tip_other", { n: b.other }) : "" });
+      const tipTxt = ONE() ? t("wk_tip_one", { date: numDay(b.w), n: b.pres })
+        : t("wk_tip", { date: numDay(b.w), p: b.pres, a: b.abs, o: b.other ? t("wk_tip_other", { n: b.other }) : "" });
       for (const k of ["pres", "abs", "other"]) {
         if (!b[k]) continue;
         svg += `<rect x="${x + gap / 2}" y="${y(base + b[k])}" width="${Math.max(1, bw - gap)}" height="${y(base) - y(base + b[k])}" fill="${COL[k]}" data-tip="${esc(tipTxt)}"/>`;
@@ -96,6 +101,7 @@ window.QC_CHARTS = (() => {
       }
     });
     svg += `</svg>`;
+    if (ONE()) return { html: svg, table: [[t("tb_week"), t("tb_records")], weeks.map((b) => [numDay(b.w), b.pres])] };
     const rows = weeks.map((b) => [numDay(b.w), b.pres, b.abs, b.other, b.pres + b.abs + b.other]);
     return {
       html: svg + legend([[COL.pres, t("type_Presence"), "sq"], [COL.abs, t("type_Absence"), "sq"], [COL.other, t("type_other"), "sq"]]),
@@ -120,13 +126,17 @@ window.QC_CHARTS = (() => {
     let h = `<div class="fo">`;
     for (const r of rows) {
       const w = (v) => (v / max) * 100;
-      const tip = t("fo_tip", { forest: r.name, n: r.n, p: r.pres, c: r.checked });
+      const tip = t(ONE() ? "fo_tip_one" : "fo_tip", { forest: r.name, n: r.n, p: r.pres, c: r.checked });
       h += `<div class="fo-row" data-tip="${esc(tip)}"><div class="fo-name">${esc(r.name.replace(/ National Forest$/, " NF"))}</div>
         <div class="fo-bars"><div class="fo-bar">${["pres", "abs", "other"].map((k) => (r[k] ? `<span style="width:${w(r[k])}%;background:${COL[k]}"></span>` : "")).join("")}</div>
         <div class="fo-bar thin"><span style="width:${w(r.checked)}%;background:${COL.pres}"></span><span style="width:${w(r.n - r.checked)}%;background:${COL.light}"></span></div></div>
         <div class="fo-n num">${num(r.n)}<small>${esc(t("tile_checked").toLowerCase())} ${num(r.checked)}</small></div></div>`;
     }
     h += `</div>`;
+    if (ONE()) {
+      h += legend([[COL.pres, t("fo_records"), "sq"], [COL.light, t("fo_unchecked") + " (thin bar)", "sq"]]);
+      return { html: h, table: [[t("tb_forest"), t("tb_records"), t("tb_checked"), t("tb_approved")], rows.map((r) => [r.name, r.n, r.checked, r.approved])] };
+    }
     h += legend([[COL.pres, t("type_Presence"), "sq"], [COL.abs, t("type_Absence"), "sq"], [COL.other, t("type_other"), "sq"], [COL.light, t("fo_unchecked") + " (thin bar)", "sq"]]);
     return {
       html: h,
@@ -214,6 +224,8 @@ window.QC_CHARTS = (() => {
     readColours();
     document.getElementById("ch-tiles").innerHTML = tiles(list);
     for (const card of document.querySelectorAll("#charts .card[data-chart]")) {
+      card.hidden = ONE() && card.dataset.chart === "volunteers";
+      if (card.hidden) continue;
       let out;
       try {
         out = BUILDERS[card.dataset.chart](list);

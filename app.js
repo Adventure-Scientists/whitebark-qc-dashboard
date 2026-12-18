@@ -279,6 +279,7 @@ require([
     S.fieldsBy = new Map(S.meta.fields.map((f) => [f.name, f]));
     S.qcOn = S.fieldsBy.has(C.qcField);
     $("#fp-wpef").hidden = !S.fieldsBy.has(C.wpefField) || C.wpefField === C.qcField;
+    $("#fp-type").hidden = !!C.presenceOnly;
     const oidF = S.meta.objectIdField;
     const feats = await queryAll();
     const att = await attachmentsFor(feats.map((f) => f.attributes[oidF]));
@@ -768,7 +769,8 @@ require([
     $("#map-legend").innerHTML = `
       <div class="lg-group"><div class="lg-h">Record type</div>
         <div class="lg-row">${dotSvg("tree")}<span>Presence</span></div>
-        <div class="lg-row">${dotSvg("x")}<span>Absence</span></div></div>
+${C.presenceOnly ? "" : `
+        <div class="lg-row">${dotSvg("x")}<span>Absence</span></div>`}</div>
 
       <div class="lg-group lg-bounds ${S.boundsOn ? "" : "off"}">
         <div class="lg-h lg-h-switch">Boundaries
@@ -877,7 +879,7 @@ require([
     el.className = "bpop";
     el.innerHTML = items.map((x, i) => {
       const c = boundaryCounts(list, x.kind, x.name), all = boundaryCounts(S.records, x.kind, x.name);
-      const line = (o) => `<b>${fmtInt(o.pres)}</b> presence · <b>${fmtInt(o.abs)}</b> absence`;
+      const line = (o) => `<b>${fmtInt(o.pres)}</b> presence` + (C.presenceOnly ? "" : ` · <b>${fmtInt(o.abs)}</b> absence`);
       return `<div class="bp-item">
         <div class="bp-kind">${esc(KIND_NAME[x.kind])}${x.pct != null ? ` · above 5,000 ft (${x.pct}% of the forest)` : ""}</div>${i ? `<div class="bp-name">${esc(x.name)}</div>` : ""}
         <div class="bp-counts">${line(c)}${filteredNow ? ` <span class="muted">in the current filter</span>` : ""}</div>

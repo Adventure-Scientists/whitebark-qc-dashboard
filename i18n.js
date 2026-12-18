@@ -6,6 +6,9 @@
 window.QC_I18N = (() => {
   const STR = {
     title: "Tracking Whitebark Pine Data Quality",
+    brand_sub: "DATA QUALITY", signin_h: "SIGN IN TO REVIEW WHITEBARK PINE DATA",
+    f_review: "Your check (Data Check Status)", opt_flagged: "Flagged", chip_review: "Your check",
+    btn_approve: "Approve", btn_reject: "Flag",
     f_season: "Season", f_region: "Region", f_forest: "Forest", f_type: "Type",
     f_all: "All", f_from: "From", f_to: "To", f_show: "Show",
     season_all: "All seasons", region_r1: "Region 1 (ID/MT)", region_r6: "Region 6 (OR/WA)", region_other: "Other",
@@ -116,6 +119,7 @@ window.QC_I18N = (() => {
     tb_trees: "Trees", tb_share: "Share", tb_volunteer: "Volunteer", tb_vol_id: "Volunteer ID", tb_last: "Last record",
     tb_issues: "Records with errors",
   };
+  Object.assign(STR, (window.QC_CONFIG || {}).strings || {});
   const has = (k) => k in STR;
   const t = (k, vars = {}) => String(STR[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => (n in vars ? vars[n] : `{${n}}`));
   function applyStatic() {

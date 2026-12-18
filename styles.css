@@ -296,8 +296,13 @@ img.ti { width: 14px; height: 14px; vertical-align: -2px; object-fit: contain; }
 .m-foot.ask { background: var(--foot-ask); }
 
 @media (max-width: 900px) {
-  .m-body { grid-template-columns: 1fr; overflow: auto; }
+  /* One column: photos and map stacked above the answers, all scrolling together
+     (as a grid the photo column could be shorter than its content and the answers
+     drew over it). */
+  .m-body { display: block; overflow: auto; }
   .m-media { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .m-photos { flex: none; min-height: 0; }
+  .m-main { flex: none; height: 300px; min-height: 0; }
   .m-info { overflow: visible; }
   .topbar { grid-template-columns: auto auto; height: auto; padding: 8px 12px; gap: 8px; }
   .top-right { grid-column: 1 / -1; justify-content: flex-start; }

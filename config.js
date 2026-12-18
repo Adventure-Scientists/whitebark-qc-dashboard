@@ -20,12 +20,13 @@ window.QC_CONFIG = {
   timeZone: "America/Los_Angeles",
   timeZoneLabel: "Pacific",
 
-  // Seasons by record date (Pacific). The Season filter starts on defaultSeason.
+  // Seasons by record date (Pacific). The Season filter starts on defaultSeason
+  // ("" = all seasons, Ricky 2026-12-18).
   seasons: [
     { key: "2025-26", label: "2025–26 (OR/WA)", to: "2026-12-01" },
     { key: "2026-27", label: "2026–27 (R1 + R6)", from: "2026-12-02" },
   ],
-  defaultSeason: "2026-27",
+  defaultSeason: "",
 
   // Region from the record's national forest when it's filled in, otherwise from its
   // location. Region 1 = Idaho panhandle + Montana; Region 6 = Oregon + Washington.
@@ -109,3 +110,31 @@ window.QC_CONFIG = {
     wilderness: { url: "https://services1.arcgis.com/ERdCHt0sNM6dENSD/arcgis/rest/services/Wilderness_Areas_in_the_United_States/FeatureServer/0", nameField: "NAME" },
   },
 };
+
+// The WPEF partner page (/wpef/, Julee at the Whitebark Pine Ecosystem Foundation).
+// Same dashboard on the "Whitebark Pine Observations to Verify" view (records with
+// id_confidence = Very confident or Data Check Status = Checked; shared with the
+// WPEF / AS groups). That view lets only wpef_data_check be edited and hides volunteer
+// names and AS review fields. Approved records go to the Forest Service's
+// "Verified Whitebark Pine Data" view.
+if (window.QC_SITE === "wpef") Object.assign(window.QC_CONFIG, {
+  // Any ArcGIS Online account (Julee's is in the WPEF organization, not ours).
+  portalUrl: "https://www.arcgis.com",
+  serviceUrl: "https://services5.arcgis.com/jnYf2Emqbv8T64a0/arcgis/rest/services/Whitebark_Pine_Observations_to_Verify/FeatureServer",
+  qcField: "wpef_data_check", qcApprove: "Approved", qcReject: "Not Approved", qcUnreviewed: "Not Checked",
+  qcExtraFields: [],
+  reviewOnly: true, // only the WPEF check can be changed here
+  editAdmins: [],
+  readOnlyFields: ["horizontal_accuracy", "elevation"],
+  strings: {
+    title: "Whitebark Pine Data Verification (WPEF)",
+    brand_sub: "WPEF VERIFICATION", signin_h: "SIGN IN TO VERIFY WHITEBARK PINE DATA",
+    signin_p: "Use the ArcGIS account that has access to the “Whitebark Pine Observations to Verify” layer.",
+    signin_no_data: "Signed in as {user}, but the data couldn't be read:\n{error}\n\nYour account may not be in the WPEF / AS sharing group. Contact Ricky Jones at Adventure Scientists.",
+    f_review: "WPEF check (WPEF Data Check Status)", opt_flagged: "Not approved", chip_review: "WPEF check",
+    btn_approve: "Approve", btn_reject: "Not approved",
+    "status_Not Approved": "Not approved", flag_not_approved: "Not approved",
+    review_hint: "Approve sets WPEF Data Check Status to Approved, which adds the record to the Forest Service's “Verified Whitebark Pine Data”. Not approved keeps it out.",
+    confirm_reset: "Set WPEF Data Check Status back to Not Checked?",
+  },
+});

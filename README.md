@@ -6,12 +6,15 @@ records, built for Lila (project manager) from the M-PROVE QC dashboard in
 account. Every read and edit runs as that person, so ArcGIS Online sharing decides
 who sees and edits what.
 
+The same code also runs **Julee's WPEF verification page** at `/wpef/` (see
+"WPEF partner page" below).
+
 What it does:
 
 - Three views across the top: **Map**, **Table** and **Charts** (link straight to
   one with `#map`, `#table` or `#charts`). Each fills the page.
 - **Filters** button (top left) opens a side panel: search (record #, volunteer
-  name or ID, trail, notes, ranger district), season (default 2026–27), region
+  name or ID, trail, notes, ranger district), season (all seasons to start), region
   (R1 ID/MT, R6 OR/WA), national forest (including "no forest assigned"), land
   (in a national forest / in a wilderness area / in neither; a wilderness inside a
   forest counts as both), record type, cones or conelets (cones / conelets / at
@@ -32,7 +35,7 @@ What it does:
   blues). The choice is saved in that browser; a first visit follows the computer's
   own light/dark setting. Dark mode also switches the map to a dark basemap.
 - **Map**: every filtered record as a small circle: Presence sage green, Absence
-  faint white (kept in the background), old trip reports small gray. Errors and
+  faint white (kept in the background). Errors and
   warnings aren't drawn on the map (use the Automatic checks filter); the open
   record is larger with an orange ring. A legend sits bottom-left. The boundary
   popup follows the light / dark switch.
@@ -146,6 +149,30 @@ Edits made through the view write to the same data the Survey123 form, Endurance
 records sync and the R scripts read. The public view
 (`Public_Whitebark_Pine_Data_View`) and Endurance's map pick changes up on their next read.
 
+## WPEF partner page (`/wpef/`)
+
+**https://adventure-scientists.github.io/whitebark-qc-dashboard/wpef/**, for Julee at
+the Whitebark Pine Ecosystem Foundation, who does the second check
+(`wpef_data_check`) after Lila's Data Check Status.
+
+- `wpef/index.html` is an exact copy of `index.html`. A script at the top of the page
+  sees the `/wpef/` address, sets `window.QC_SITE = "wpef"` and adds
+  `<base href="../">`, so the page loads the same files from the folder above. The
+  `if (window.QC_SITE === "wpef")` block at the end of `config.js` switches it to the
+  "Whitebark Pine Observations to Verify" view, sign-in through www.arcgis.com (any
+  organization's account), `wpef_data_check` as the review field (Approve / Not
+  approved / Reset), no answer editing or point moving, and its own wording
+  (`strings`).
+- The view (`d0fa4a48…`, filter: id_confidence = Very confident OR
+  data_check_status = Checked) is shared with the WPEF / AS Collaboration and Sharing
+  groups. It allows Update with only `wpef_data_check` editable and geometry
+  updates off (set 2026-12-18), and hides volunteer names and AS review fields;
+  `wilderness_area` is visible. Approved records reach the Forest Service's
+  "Verified Whitebark Pine Data" view.
+- When changing which fields a view shows or can edit through `updateDefinition`,
+  send `visible: false` for every hidden field in the same call: a field listed
+  without it becomes visible.
+
 ## Hosting
 
 Hosted on GitHub Pages: **https://adventure-scientists.github.io/whitebark-qc-dashboard/**
@@ -153,8 +180,8 @@ Hosted on GitHub Pages: **https://adventure-scientists.github.io/whitebark-qc-da
 The source lives in this folder of the `tracking-whitebark-pine` project. The public
 repo [Adventure-Scientists/whitebark-qc-dashboard](https://github.com/Adventure-Scientists/whitebark-qc-dashboard)
 holds only this folder's files, and Pages serves its `main` branch. To publish
-changes, bump the `?v=` numbers in `index.html`, commit here, then from the
-`tracking-whitebark-pine` folder run:
+changes, bump the `?v=` numbers in `index.html`, copy it to `wpef/index.html` (the
+two must match), commit here, then from the `tracking-whitebark-pine` folder run:
 
 ```bash
 git subtree push --prefix qc-dashboard https://github.com/Adventure-Scientists/whitebark-qc-dashboard.git main

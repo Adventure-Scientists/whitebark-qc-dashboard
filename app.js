@@ -263,7 +263,7 @@ require([
     $("#tip").hidden = true;
     document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
     document.querySelectorAll("[data-views]").forEach((b) => (b.hidden = !b.dataset.views.split(" ").includes(tab)));
-    history.replaceState(null, "", "#" + tab);
+    history.replaceState(null, "", location.pathname + location.search + "#" + tab);
     if (tab === "map") initMap();
     render();
   }
@@ -278,6 +278,7 @@ require([
     S.meta = await rest(`${C.serviceUrl}/${L}`);
     S.fieldsBy = new Map(S.meta.fields.map((f) => [f.name, f]));
     S.qcOn = S.fieldsBy.has(C.qcField);
+    $("#fp-wpef").hidden = !S.fieldsBy.has(C.wpefField) || C.wpefField === C.qcField;
     const oidF = S.meta.objectIdField;
     const feats = await queryAll();
     const att = await attachmentsFor(feats.map((f) => f.attributes[oidF]));
@@ -525,7 +526,7 @@ require([
     if (fv("#f-cones")) out.push({ ids: ["#f-cones"], label: fv("#f-cones") === "none" || fv("#f-cones") === "unable" ? `Cones: ${optText("#f-cones").toLowerCase()}` : optText("#f-cones") });
     if (fv("#f-from") || fv("#f-to")) out.push({ ids: ["#f-from", "#f-to"], label: `${fv("#f-from") || "…"} – ${fv("#f-to") || "…"}` });
     if (fv("#f-health")) out.push({ ids: ["#f-health"], label: optText("#f-health") });
-    if (fv("#f-review")) out.push({ ids: ["#f-review"], label: `Your check: ${optText("#f-review").toLowerCase()}` });
+    if (fv("#f-review")) out.push({ ids: ["#f-review"], label: `${t("chip_review")}: ${optText("#f-review").toLowerCase()}` });
     if (fv("#f-wpef")) out.push({ ids: ["#f-wpef"], label: `WPEF: ${optText("#f-wpef").toLowerCase()}` });
     if (fv("#f-issues")) out.push({ ids: ["#f-issues"], label: optText("#f-issues") });
     return out;
@@ -602,7 +603,7 @@ require([
   function renderHealth(list) {
     const trees = list.filter((r) => r.health);
     const pc = (n) => (trees.length ? Math.round((n / trees.length) * 100) : 0);
-    $("#health").innerHTML = `<span class="h-label"><b>${fmtInt(trees.length)}</b> trees</span>` + HEALTH_TILES.map(([k, label, tip, sel, val]) => {
+    $("#health").innerHTML = HEALTH_TILES.map(([k, label, tip, sel, val]) => {
       const n = trees.filter((r) => r.health[k]).length;
       const on = fv(sel) === val;
       return `<button type="button" class="h-tile h-${k} ${on ? "on" : ""}" data-health-sel="${sel}" data-health-val="${esc(val)}" aria-pressed="${on}" title="${esc(tip)}. Click to ${on ? "stop filtering" : "show only these"}.">
@@ -767,15 +768,13 @@ require([
     $("#map-legend").innerHTML = `
       <div class="lg-group"><div class="lg-h">Record type</div>
         <div class="lg-row">${dotSvg("tree")}<span>Presence</span></div>
-        <div class="lg-row">${dotSvg("x")}<span>Absence</span></div>
-        <div class="lg-row">${dotSvg("dot")}<span>Other (old trip reports)</span></div></div>
+        <div class="lg-row">${dotSvg("x")}<span>Absence</span></div></div>
 
       <div class="lg-group lg-bounds ${S.boundsOn ? "" : "off"}">
         <div class="lg-h lg-h-switch">Boundaries
           <button type="button" class="switch" role="switch" aria-checked="${S.boundsOn}" data-bounds-switch title="${S.boundsOn ? "Hide boundaries so clicks only open records" : "Show boundaries; click one to count its records"}"><span>${S.boundsOn ? "On" : "Off"}</span></button></div>
         <label class="lg-row"><input type="checkbox" data-boundary="forest" ${S.showBounds.forest ? "checked" : ""} ${S.boundsOn ? "" : "disabled"}/><i class="lg-forest"></i><span>National forests</span></label>
-        <label class="lg-row"><input type="checkbox" data-boundary="wilderness" ${S.showBounds.wilderness ? "checked" : ""} ${S.boundsOn ? "" : "disabled"}/><i class="lg-wild"></i><span>Wilderness areas</span></label>
-        <div class="lg-note">${S.boundsOn ? "Click one for its record counts" : "Clicks only open records"}</div></div>`;
+        <label class="lg-row"><input type="checkbox" data-boundary="wilderness" ${S.showBounds.wilderness ? "checked" : ""} ${S.boundsOn ? "" : "disabled"}/><i class="lg-wild"></i><span>Wilderness areas</span></label></div>`;
   }
   function applyBoundsVisibility() {
     for (const [k, lyr] of Object.entries(S.bounds)) lyr.visible = S.boundsOn && S.showBounds[k];
@@ -821,7 +820,8 @@ require([
       const Layer = b.geojson ? GeoJSONLayer : FeatureLayer;
       S.bounds[kind] = new Layer({
         // The Forest Service layer only draws when zoomed far out by default; show it at every zoom.
-        url: b.url, outFields: [b.nameField, ...(b.extraFields || [])], definitionExpression: "1=0", popupEnabled: false, minScale: 0, maxScale: 0,
+        // Full address: the map library ignores the WPEF page's <base> for relative paths.
+        url: new URL(b.url, document.baseURI).href, outFields: [b.nameField, ...(b.extraFields || [])], definitionExpression: "1=0", popupEnabled: false, minScale: 0, maxScale: 0,
         visible: S.boundsOn && S.showBounds[kind], title: kind, ...boundaryStyle(kind),
       });
     }
@@ -1139,15 +1139,15 @@ require([
     if (S.qcOn) {
       const stKey = qcKey(current(r, C.qcField));
       const wp = String(a[C.wpefField] || "").trim() || "Not Checked";
-      const wpLine = S.fieldsBy.has(C.wpefField)
+      const wpLine = S.fieldsBy.has(C.wpefField) && C.wpefField !== C.qcField
         ? `<p class="wpef-line"><span class="pill ${wp === "Approved" ? "approved" : wp === "Not Approved" ? "needs_fix" : "unchecked"}">${esc(I.has("wpef_" + wp) ? t("wpef_" + wp) : wp)}</span>
             <span class="muted">${wp === "Approved" ? "In the Forest Service's verified data." : "Set by the WPEF partner, not here."}</span></p>` : "";
       const extras = QCX.filter((n) => S.fieldsBy.has(n));
       const last = a.EditDate ? `Last edited ${niceDate(a.EditDate)} by ${editorOf(a)}` : "";
       h += `<section class="m-card m-review"><h3>Review <span class="count">${esc(last)}</span></h3>
         ${S.canEdit ? `<div class="rv-buttons">
-          <button type="button" class="rv approve ${stKey === "Approved" ? "on" : ""}" data-review="${esc(C.qcApprove)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Approve</button>
-          <button type="button" class="rv reject ${stKey === "Not Approved" ? "on" : ""}" data-review="${esc(C.qcReject)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Flag</button>
+          <button type="button" class="rv approve ${stKey === "Approved" ? "on" : ""}" data-review="${esc(C.qcApprove)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(t("btn_approve"))}</button>
+          <button type="button" class="rv reject ${stKey === "Not Approved" ? "on" : ""}" data-review="${esc(C.qcReject)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${esc(t("btn_reject"))}</button>
           ${stKey ? `<button type="button" class="linkish" data-review="${esc(C.qcUnreviewed)}">Reset to not checked</button>` : ""}
         </div>` : `<p class="muted">Status: <b>${esc(stKey ? statusName(stKey) : "Not checked")}</b></p>`}
         ${wpLine}
@@ -1155,8 +1155,9 @@ require([
         ${S.canEdit && !editing ? `<p class="hint">${esc(t("review_hint"))}</p>` : ""}</section>`;
     }
 
-    // 3. Edit switch for the answers.
-    if (S.canEdit)
+    // 3. Edit switch for the answers (not on a review-only page).
+    if (C.reviewOnly) {}
+    else if (S.canEdit)
       h += `<div class="m-editbar">${editing
         ? `<span>Editing record #${r.oid}. Changes are highlighted; save at the bottom.</span><button type="button" class="secondary small" data-act="view">Done editing</button>`
         : `<button type="button" class="cta small" data-act="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Edit record</button>`}</div>`;
@@ -1190,7 +1191,7 @@ require([
       h += `<details class="m-card m-sec" data-sec="older"><summary><h3>Older form questions</h3><span class="count">${restShown.length} with answers</span></summary>
         <div class="fgrid">${restShown.map((f) => fieldBlock(r, f, fieldLabelFallback(f))).join("")}</div></details>`;
     if (emptySecs.length)
-      h += `<p class="m-empty-secs">No answers in: ${emptySecs.map((s) => `<button type="button" class="linkish" data-blank="${s.key}" title="Show this section's questions">${esc(s.title)}</button>`).join(", ")}${S.canEdit ? " (use Edit record to fill them in)" : ""}</p>`;
+      h += `<p class="m-empty-secs">No answers in: ${emptySecs.map((s) => `<button type="button" class="linkish" data-blank="${s.key}" title="Show this section's questions">${esc(s.title)}</button>`).join(", ")}${S.canEdit && !C.reviewOnly ? " (use Edit record to fill them in)" : ""}</p>`;
 
     // Keep sections the user opened or closed the same way when re-rendering.
     const openState = {};
@@ -1221,7 +1222,7 @@ require([
 
   function renderMoveBar(r) {
     const el = $("#m-move");
-    if (!S.canEdit) { el.innerHTML = ""; return; }
+    if (!S.canEdit || C.reviewOnly) { el.innerHTML = ""; return; }
     el.innerHTML = S.moving
       ? `<span class="hint">Click the map where this record should be.</span><button type="button" class="secondary small" data-act="move-cancel">Cancel</button>`
       : `<button type="button" class="secondary small" data-act="move">Move point</button>${S.moves[r.oid] ? `<button type="button" class="linkish" data-act="move-undo">Undo move</button>` : ""}`;

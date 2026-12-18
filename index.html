@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // One code base, two dashboards: Lila's QC page at the site root and the WPEF
+    // partner page at /wpef/ (a copy of this file, see README). /wpef/ reads files
+    // from the folder above and switches config.js to the partner layer.
+    window.QC_SITE = /\/wpef\/(index\.html)?$/.test(location.pathname) ? "wpef" : "qc";
+    if (window.QC_SITE === "wpef") document.write('<base href="../" />');
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tracking Whitebark Pine Data Quality</title>
@@ -17,11 +24,11 @@
       document.write('<link id="esri-theme" rel="stylesheet" href="https://js.arcgis.com/4.34/esri/themes/' + t + '/main.css" />');
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">WHITEBARK PINE <span>DATA QUALITY</span></div>
+    <div class="brand">WHITEBARK PINE <span data-i18n="brand_sub">DATA QUALITY</span></div>
     <nav class="tabs" id="tabs" role="tablist" hidden>
       <button type="button" role="tab" data-tab="map">Map</button>
       <button type="button" role="tab" data-tab="table">Table</button>
@@ -40,8 +47,8 @@
   </header>
 
   <section id="signin" class="signin" hidden>
-    <h2>SIGN IN TO REVIEW WHITEBARK PINE DATA</h2>
-    <p>Use your Adventure Scientists ArcGIS account. You'll see and edit only what your account is allowed to.</p>
+    <h2 data-i18n="signin_h">SIGN IN TO REVIEW WHITEBARK PINE DATA</h2>
+    <p data-i18n="signin_p">Use your Adventure Scientists ArcGIS account. You'll see and edit only what your account is allowed to.</p>
     <button id="signin-btn" class="cta">Sign in with ArcGIS</button>
     <p class="msg" id="signin-msg"></p>
   </section>
@@ -106,15 +113,15 @@
             <input type="date" id="f-to" aria-label="To date" />
           </div>
         </div>
-        <label class="fp-field"><span>Your check (Data Check Status)</span>
+        <label class="fp-field"><span data-i18n="f_review">Your check (Data Check Status)</span>
           <select id="f-review">
             <option value="">Any</option>
             <option value="unreviewed">Not checked</option>
             <option value="Approved">Approved</option>
-            <option value="Not Approved">Flagged</option>
+            <option value="Not Approved" data-i18n="opt_flagged">Flagged</option>
           </select>
         </label>
-        <label class="fp-field"><span>WPEF check (WPEF Data Check Status)</span>
+        <label class="fp-field" id="fp-wpef"><span>WPEF check (WPEF Data Check Status)</span>
           <select id="f-wpef">
             <option value="">Any</option>
             <option value="unreviewed">Not checked yet</option>
@@ -230,11 +237,11 @@
   <div id="tip" class="tip" hidden></div>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="config.js?v=15"></script>
-  <script src="form-labels.js?v=15"></script>
-  <script src="i18n.js?v=15"></script>
+  <script src="config.js?v=16"></script>
+  <script src="form-labels.js?v=16"></script>
+  <script src="i18n.js?v=16"></script>
   <script src="https://js.arcgis.com/4.34/init.js"></script>
-  <script src="charts.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="charts.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
